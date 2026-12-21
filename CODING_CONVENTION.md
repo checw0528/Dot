@@ -229,26 +229,26 @@ components/post/
 
 ```text
 # 기능 폴더
-/components/auth/       @원채원-아이디
-/components/mypage/     @원채원-아이디
-/components/admin/      @원채원-아이디
-/components/main/       @김이안-아이디
-/components/category/   @김이안-아이디
-/components/growth/     @김이안-아이디
-/components/blog/       @김한샘-아이디
-/components/post/       @김한샘-아이디
-/components/comment/    @김한샘-아이디
-/components/like/       @김한샘-아이디
-/components/notification/ @채찬욱-아이디
+/components/auth/       @원채원-hingpew
+/components/mypage/     @원채원-hingpew
+/components/admin/      @원채원-hingpew
+/components/main/       @김이안-kimian98
+/components/category/   @김이안-kimian98
+/components/growth/     @김이안-kimian98
+/components/blog/       @김한샘-rlagkstoa04
+/components/post/       @김한샘-rlagkstoa04
+/components/comment/    @김한샘-rlagkstoa04
+/components/like/       @김한샘-rlagkstoa04
+/components/notification/ @채찬욱-checw0528
 
 # 공통 설정·DB·서버
-/app/api/               @채찬욱-아이디
-/lib/                   @채찬욱-아이디
-/types/                 @채찬욱-아이디
-/proxy.ts               @채찬욱-아이디 @원채원-아이디
-/next.config.ts         @채찬욱-아이디
-/tsconfig.json          @채찬욱-아이디
-/package.json           @채찬욱-아이디
+/app/api/               @채찬욱-checw0528
+/lib/                   @채찬욱-checw0528
+/types/                 @채찬욱-checw0528
+/proxy.ts               @채찬욱-checw0528 @원채원-hingpew
+/next.config.ts         @채찬욱-checw0528
+/tsconfig.json          @채찬욱-checw0528
+/package.json           @채찬욱-checw0528
 ```
 
 ### 라우트 목록
