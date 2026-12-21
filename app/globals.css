@@ -1,26 +1,233 @@
-@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap");
 
+/* ========== 1. 디자인 토큰 (Figma 변수) ========== */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* 배경 */
+  --bg-default: #ffffff;
+  --bg-sub: #f4f4f5;
+  --bg-strong: #292728;
+  --bg-charcoal: #363435;
+  /* 글자 */
+  --text-default: #231f20;
+  --text-sub: #52514f;
+  --text-muted: #787774;
+  --text-inverse: #ffffff;
+  --text-link: #4f89cb;
+  /* 테두리, 버튼, 포인트 */
+  --border-default: #e4e2df;
+  --button-primary: #231f20;
+  --point-purple: #a89bad;
+  --point-purple-dark: #6c606e;
+  --point-purple-darkest: #2e2834;
+  --point-error: #b91c1c;
+  --point-error-bg: #fef2f2;
+  --point-functional: #4f89cb;
+
+  /* 글꼴 */
+  --font-kr: "Noto Sans KR", sans-serif;
+  --font-en: "Inter", "Noto Sans KR", sans-serif;
+  --fs-h1: 48px;
+  --fs-h2: 28px;
+  --fs-h3: 20px;
+  --fs-h4: 18px;
+  --fs-body: 16px;
+  --fs-body-sub: 14px;
+  --fs-caption: 12px;
+
+  /* 모서리 */
+  --radius-sharp: 0;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  /* 간격 */
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 48px;
+  --space-xl: 96px;
+
+  /* 시안에는 있지만 Figma 변수로 등록되지 않은 색 */
+  --raw-navy-line: #001f34;
+  --raw-logo: #1a1c1e;
+  --raw-noti: #a73a00;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ========== 타이포그래피 (디자인 토큰 표 기준) ========== */
+.type-display { font: 700 var(--fs-h1)/1.15 var(--font-en); letter-spacing: -0.03em; }
+.type-heading { font: 600 var(--fs-h2)/1.3 var(--font-en); letter-spacing: -0.02em; }
+.type-subheading { font: 600 var(--fs-h4)/1.45 var(--font-en); letter-spacing: -0.01em; }
+.type-body { font: 400 var(--fs-body)/1.65 var(--font-en); letter-spacing: 0; }
+.type-caption { font: 500 var(--fs-caption)/1.4 var(--font-en); letter-spacing: 0.02em; }
+
+/* ========== 2. 헤더 ========== */
+.header {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  height: 81px;
+  padding: 0 61px 0 51px;
+  background: var(--bg-default);
+  font-family: var(--font-kr);
+}
+.header__logo {
+  font: 700 24px/1.3 var(--font-en);
+  letter-spacing: -0.02em;
+  color: var(--raw-logo);
+  text-decoration: none;
+}
+.header__nav { display: flex; gap: var(--space-sm); }
+.header__link {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  font-size: var(--fs-body-sub);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text-default);
+  text-decoration: none;
+}
+.header__link[aria-current="page"] {
+  font-weight: 700;
+  border-bottom-color: var(--raw-navy-line);
+}
+.header__actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.header__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--raw-navy-line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-strong);
+  color: var(--text-inverse);
+  font: 500 var(--fs-body-sub)/20px var(--font-kr);
+  cursor: pointer;
+}
+/* 로그인 전 */
+.header__button--signup {
+  background: var(--point-purple-darkest);
+  border-color: var(--point-purple-dark);
+}
+.header__login { color: var(--point-purple-dark); font-size: var(--fs-body-sub); font-weight: 500; text-decoration: none; }
+.header__noti { position: relative; width: 22px; height: 25px; }
+.header__noti--new::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--raw-noti);
+}
+.header__avatar {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background: var(--point-purple);
+  color: var(--text-inverse);
+  font-size: var(--fs-caption);
+  font-weight: 500;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---------- 관리자 헤더: <header class="header header--admin"> ---------- */
+.header--admin {
+  display: flex;
+  height: 71px;
+  padding: 0 51px;
+}
+.header--admin .header__logo { width: 231px; }
+.header--admin .header__link[aria-current="page"] { font-weight: 500; }
+.header__search {
+  width: 346px;
+  margin-left: auto;
+  margin-right: 58px;
+}
+.header--admin .header__actions { gap: 13px; }
+.header__admin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 31px;
+  padding: 0 8px;
+  border: 1px solid var(--raw-navy-line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-strong);
+  color: var(--text-inverse);
+  font: 500 var(--fs-body-sub)/20px var(--font-kr);
+  cursor: pointer;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ========== 3. 인풋 ========== */
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 43px;
+  padding: 11px 16px 9px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-default);
+  color: var(--bg-strong); /* 입력한 글자색 #292728 */
+  font: 400 var(--fs-body)/21px var(--font-kr);
+  outline: none;
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus {
+  /* 3px 테두리에도 글자가 밀리지 않도록 padding 보정 */
+  border: 3px solid var(--point-purple);
+  padding: 9px 14px 7px;
+}
+.input.input--error,
+.input[aria-invalid="true"] { border-color: var(--point-error); color: var(--point-error); }
+.input:disabled {
+  background: var(--bg-sub);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.input-error-message {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+  color: var(--point-error);
+  font: 400 var(--fs-caption)/18px var(--font-kr);
+}
+
+/* 검색창, 지우기, 비밀번호 보기처럼 아이콘이 있는 인풋 */
+.input-box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 43px;
+  padding: 0 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-default);
+  color: var(--text-muted);
+}
+.input-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-default);
+  font: 400 var(--fs-body)/21px var(--font-kr);
+}
+.input-box input::placeholder { color: var(--text-muted); }
+.input-box:focus-within {
+  border: 3px solid var(--point-purple);
+  padding: 0 14px;
+  color: var(--text-default);
 }
