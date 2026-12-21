@@ -47,6 +47,7 @@ Supabase 연결에 필요한 환경 변수를 설정한다.
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=   # 서버 전용 (lib/supabase/admin.ts). NEXT_PUBLIC_을 붙이지 않는다
 ```
 
 ### 관리 규칙
@@ -61,51 +62,193 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ## 프로젝트 구조
 
+`src/` 폴더 없이 레포 최상위에 코드를 둔다. 컴포넌트 폴더는 사람 이름이 아니라 기능 이름으로 나누고, 담당자는 아래 표와 `.github/CODEOWNERS`에 기록한다. 아래 구조는 DB 설계와 교차 검증한 기준안이며, 주소는 기능명세(77번 검색엔진 친화적인 URL)를 따른다.
+
 ```text
-src/
-├── app/
-├── components/
-│   ├── common/
-│   ├── wonchaewon/
-│   │   ├── auth/
-│   │   ├── mypage/
-│   │   └── admin/
-│   ├── chaechanwook/
-│   │   └── database/
-│   ├── kimian/
-│   │   ├── main/
-│   │   ├── category/
-│   │   └── growth/
-│   └── kimhansaem/
-│       ├── blog/
-│       └── post/
-├── styles/
-├── lib/
-└── types/
+Dot/ (레포 루트)
+├─ app/                           # 라우팅 (주소는 기능명세 77번 기준, 아래 '라우트 목록' 표)
+│  ├─ layout.tsx                  # [공통] Header(내비게이션) 포함
+│  ├─ globals.css                 # [공통] 색상·폰트 등 CSS 변수
+│  ├─ not-found.tsx               # [공통] 404 (없는 주소·탈퇴한 사용자 블로그)
+│  ├─ error.tsx                   # [공통] 500 서버 오류
+│  ├─ page.tsx                    # / → /feed로 리다이렉트
+│  ├─ feed/                       # 메인 피드 (탐색·검색·정렬·필터) - 김이안
+│  ├─ category/[slug]/            # 카테고리별 목록 - 김이안
+│  ├─ posts/                      # 게시글 (포트폴리오/프로젝트/대외활동 통합) - 김한샘
+│  │  ├─ new/                     # 글쓰기 (임시저장 포함)
+│  │  └─ [postId]/                # 게시글 상세
+│  │     └─ edit/                 # 게시글 수정
+│  ├─ users/[nickname]/           # 개인 블로그 - 김한샘
+│  │  └─ portfolio/               # 포트폴리오 갤러리 (작업 유형은 ?type=)
+│  ├─ (auth)/
+│  │  ├─ login/                   # 로그인 - 원채원
+│  │  ├─ signup/                  # 회원가입 - 원채원
+│  │  ├─ forgot-password/         # 비밀번호 찾기 - 원채원
+│  │  └─ reset-password/          # 새 비밀번호 설정 - 원채원
+│  ├─ auth/callback/route.ts      # 비밀번호 재설정 메일 링크 처리 - 원채원
+│  ├─ terms/                      # 이용약관 - 원채원
+│  ├─ privacy/                    # 개인정보처리방침 - 원채원
+│  ├─ account/suspended/          # 이용 정지 안내 - 원채원
+│  ├─ mypage/                     # 마이페이지 홈 - 원채원
+│  │  ├─ profile/                 # 프로필 설정·닉네임 변경·프로필 꾸미기 - 원채원
+│  │  ├─ activity/                # 내 활동 내역 (?tab=posts|likes|comments) - 원채원
+│  │  ├─ password/                # 비밀번호 변경 - 원채원
+│  │  ├─ withdraw/                # 회원탈퇴 - 원채원
+│  │  ├─ growth/                  # 성장 기록 (Before & After·활동 타임라인) - 김이안
+│  │  └─ schedule/                # 취업 준비 일정 캘린더 - 김이안
+│  ├─ admin/                      # 관리자 대시보드 - 원채원
+│  │  ├─ search/                  # 관리자 통합 검색
+│  │  ├─ users/                   # 회원 목록
+│  │  │  └─ [userId]/             # 회원 상세 (성장 기록·일정 열람·수정)
+│  │  ├─ posts/                   # 게시글 관리
+│  │  ├─ comments/                # 댓글 관리
+│  │  └─ categories/              # 카테고리·작업 유형·사용 도구 관리
+│  └─ api/                        # [공통] 서버 전용 Route Handler - 채찬욱
+│     ├─ images/[imageId]/route.ts # 게시글 이미지 표시 (권한 확인 후 signed URL)
+│     ├─ post-images/             # 비공개 버킷 업로드·삭제
+│     └─ account/withdraw/route.ts # 회원 탈퇴 (RPC + Storage 정리 + auth.users 삭제)
+├─ components/                    # 기능 이름으로 나눔 (담당자는 CODEOWNERS)
+│  ├─ common/                     # [공통] Header, Button, Input, Modal, PostCard, Forbidden(403), editor/
+│  ├─ auth/                       # 원채원
+│  ├─ mypage/                     # 원채원
+│  ├─ admin/                      # 원채원
+│  ├─ main/                       # 김이안
+│  ├─ category/                   # 김이안
+│  ├─ growth/                     # 김이안
+│  ├─ blog/                       # 김한샘
+│  ├─ post/                       # 김한샘 (에디터 폼·대표 고정·도구·태그 등)
+│  ├─ comment/                    # 김한샘
+│  ├─ like/                       # 김한샘 (LikeButton 등 공용 import 허용)
+│  └─ notification/               # 알림 (헤더 알림 창·배지) - 채찬욱
+├─ styles/                        # [공통] 추가 공통 스타일 (예: editor.css)
+├─ lib/                           # [공통] 담당: 채찬욱
+│  ├─ supabase/
+│  │  ├─ client.ts                # 브라우저용 클라이언트 (anon/publishable 키)
+│  │  ├─ server.ts                # 서버 컴포넌트·Action용 클라이언트 (쿠키 세션)
+│  │  └─ admin.ts                 # 서버 전용 Admin 클라이언트 (service_role 키, 클라이언트 import 금지)
+│  ├─ routes.ts                   # 모든 주소를 모아 둔 파일 (nickname 인코딩 규칙 포함)
+│  ├─ utils.ts                    # cn() 등 작은 유틸
+│  ├─ date.ts                     # 날짜 표시·KST 포맷 함수
+│  └─ constants.ts                # 공용 상수 (배너 아이콘, 일정 4종 등)
+├─ types/                         # [공통] 담당: 채찬욱
+│  └─ database.types.ts           # Supabase CLI 자동 생성 (직접 수정 금지)
+├─ public/                        # [공통] 이미지, 아이콘 등 정적 파일
+├─ .github/CODEOWNERS             # [공통] 폴더별 담당자
+├─ .env.example                   # [공통] 환경 변수 키 템플릿 (실제 키 제외)
+├─ proxy.ts                       # [공통] 세션 쿠키 갱신·보호 경로 리다이렉트 (채찬욱 구현 / 원채원 경로 합의)
+├─ next.config.ts                 # [공통] Supabase 이미지 도메인·캐시 설정
+├─ tsconfig.json                  # [공통] "@/*": ["./*"]
+└─ package.json
 ```
 
 ### 폴더별 역할
 
-| 경로 | 역할 |
-|---|---|
-| `app/` | 페이지 및 라우팅 관리 |
-| `components/common/` | 버튼, 입력창 등 공통 컴포넌트 |
-| `components/wonchaewon/` | 회원가입, 로그인, 마이페이지, 관리자 기능 |
-| `components/chaechanwook/` | 데이터베이스 관련 작업 |
-| `components/kimian/` | 메인페이지, 카테고리, 성장 기록 |
-| `components/kimhansaem/` | 개인 블로그, 게시글 상세 및 작성·수정 |
-| `styles/` | 추가 공통 스타일 |
-| `lib/` | 공통 라이브러리 및 설정 |
-| `types/` | 공통 타입 정의 |
+| 경로 | 역할 | 담당 |
+|---|---|---|
+| `app/` | 페이지 및 라우팅 관리 | 공통 (라우트별 담당은 '라우트 목록' 참고) |
+| `app/api/` | 서버에서만 실행하는 처리 (이미지 표시·업로드·삭제, 회원 탈퇴) | 채찬욱 |
+| `components/common/` | 2명 이상이 쓰는 공통 UI (Header, Button, Input, Modal, PostCard, Forbidden(403), 에디터) | 공통 |
+| `components/auth/` | 회원가입, 로그인 | 원채원 |
+| `components/mypage/` | 마이페이지, 프로필 설정, 내 활동 내역(내 게시글·좋아요한 게시물·내가 쓴 댓글), 비밀번호 변경, 회원탈퇴 | 원채원 |
+| `components/admin/` | 관리자 기능 (대시보드, 통합 검색, 회원·게시글·댓글·카테고리·도구 관리) | 원채원 |
+| `components/main/` | 메인 피드 (탐색, 검색, 정렬·필터, 마감 임박 일정 배너) | 김이안 |
+| `components/category/` | 카테고리별 목록 | 김이안 |
+| `components/growth/` | 성장 기록 (Before & After, 활동 타임라인), 취업 준비 일정 | 김이안 |
+| `components/blog/` | 개인 블로그 (소개 섹션, 대표 작업물), 포트폴리오 갤러리 | 김한샘 |
+| `components/post/` | 게시글 작성·상세·수정 (포트폴리오/프로젝트/대외활동 통합) | 김한샘 |
+| `components/comment/` | 댓글 | 김한샘 |
+| `components/like/` | 좋아요 (LikeButton은 다른 기능에서 가져다 써도 됨) | 김한샘 |
+| `components/notification/` | 알림 (헤더 알림 창, 읽지 않은 알림 배지, 읽음 처리) | 채찬욱 |
+| `styles/` | 추가 공통 스타일 | 공통 |
+| `lib/` | 공통 라이브러리 및 설정 (Supabase 클라이언트, 주소, 날짜, 상수) | 채찬욱 |
+| `types/` | 공통 타입 정의 (DB 타입 포함) | 채찬욱 |
+| `public/` | 이미지, 아이콘 등 정적 파일 | 공통 |
+| `proxy.ts` | 세션 쿠키 갱신, 보호 경로·이용 정지 계정 리다이렉트 | 채찬욱 구현 / 원채원과 경로 합의 |
+| `next.config.ts` | Supabase 이미지 도메인, 캐시 설정 | 채찬욱 |
+| `tsconfig.json` | TypeScript 설정, 경로 별칭 `@/*` → `./*` | 채찬욱 |
+
+**폴더 사용 규칙**
+
+- 담당 기능 폴더에서만 개발한다. 다른 기능 폴더의 컴포넌트는 가져다 쓸 수 있지만, 수정할 때는 담당자에게 먼저 공유한다.
+- 2명 이상이 쓰는 UI는 `components/common/`에 둔다. (예: Header, PostCard) 이미 있는 공통 컴포넌트는 중복으로 만들지 않는다.
+- 좋아요 버튼(`LikeButton`)처럼 기능 폴더에 있어도 다른 기능에서 import를 허용한 컴포넌트는 위 구조의 주석에 표시한다.
+- 데이터베이스 관련 코드는 `components/`가 아니라 `lib/`와 `types/`에서 관리한다.
+- `lib/supabase/admin.ts`(service_role 키)는 `app/api/`와 Server Action 등 서버 코드에서만 import한다. `'use client'` 파일에서는 절대 import하지 않는다.
+- `.github/CODEOWNERS`에 폴더별 담당자를 적어, 다른 담당 폴더를 수정한 PR에는 담당자가 자동으로 리뷰어로 지정되게 한다.
+- `src/` 폴더를 따로 만들지 않는다. 최상위 `app/`과 `src/app/`이 함께 있으면 Next.js가 `src/app/`을 무시한다.
 
 ※ 실제 개발 과정에서 필요한 경우 폴더 구조를 조정할 수 있다.
+
+## 라우트 목록
+
+`app/` 폴더 구조가 곧 사이트의 주소가 된다. 주소는 기능명세 77번(검색엔진 친화적인 URL)을 기준으로 하며, 새 주소가 필요하면 팀에 먼저 공유한 뒤 기능명세 77번과 이 표를 함께 고친다. '명세' 칸은 그 화면의 근거가 되는 기능명세 번호다.
+
+| 주소 | 화면 | 명세 | 담당 | 접근 |
+|---|---|---|---|---|
+| `/` | `/feed`로 이동 (리다이렉트) | 1, 77 | 공통 | 누구나 |
+| `/feed` | 메인 피드 (인기 캐러셀, 검색, 정렬·필터, 페이지네이션, 마감 임박 일정 배너) | 1~8, 66 | 김이안 | 누구나 |
+| `/category/[slug]` | 카테고리별 목록 (예: `/category/it`) | 5, 7, 8 | 김이안 | 누구나 |
+| `/posts/new` | 글쓰기 (임시저장, 임시저장 글 불러오기) | 22~30, 99 | 김한샘 | 로그인 |
+| `/posts/[postId]` | 게시글 상세 (좋아요, 댓글·답글, 조회수) | 10~16, 40~45 | 김한샘 | 공개 글은 누구나, 비공개·임시저장은 작성자·관리자 |
+| `/posts/[postId]/edit` | 게시글 수정 | 31 | 김한샘 | 작성자·관리자 |
+| `/users/[nickname]` | 개인 블로그 (소개 섹션, 대표 작업물 캐러셀) | 18~21 | 김한샘 | 누구나 |
+| `/users/[nickname]/portfolio` | 포트폴리오 갤러리 (작업 유형은 `?type=`) | 21, 38 | 김한샘 | 누구나 |
+| `/login` | 로그인 | 48, 50 | 원채원 | 로그아웃 상태만 |
+| `/signup` | 회원가입 | 47 | 원채원 | 로그아웃 상태만 |
+| `/forgot-password` | 비밀번호 찾기 (재설정 메일 보내기·다시 보내기) | 49 | 원채원 | 누구나 |
+| `/auth/callback` | 재설정 메일 링크 처리 후 `/reset-password`로 이동 (화면 없음) | 49 | 원채원 | 누구나 |
+| `/reset-password` | 새 비밀번호 설정 | 49 | 원채원 | 재설정 링크로 들어온 사용자 |
+| `/terms` | 이용약관 전문 | 47 | 원채원 | 누구나 |
+| `/privacy` | 개인정보처리방침 전문 | 47 | 원채원 | 누구나 |
+| `/account/suspended` | 이용 정지 안내 (사유·기간·해제 예정일) | 48, 52 | 원채원 | 정지된 계정 |
+| `/mypage` | 마이페이지 홈 (이번 달 작업물 수, 각 화면 이동) | 90 | 원채원 | 본인 |
+| `/mypage/profile` | 프로필 설정, 닉네임 변경, 프로필 꾸미기 | 91~93 | 원채원 | 본인 |
+| `/mypage/activity` | 내 활동 내역 (`?tab=posts` 내 게시글, `?tab=likes` 좋아요한 게시물, `?tab=comments` 내가 쓴 댓글) | 8, 9, 90, 94~96 | 원채원 | 본인 |
+| `/mypage/password` | 비밀번호 변경 | 100 | 원채원 | 본인 |
+| `/mypage/withdraw` | 회원탈퇴 (안내 사항, 비밀번호 재입력, 동의 후 탈퇴) | 51 | 원채원 | 본인 |
+| `/mypage/growth` | 성장 기록 (Before & After, 활동 타임라인) | 54~60 | 김이안 | 본인 |
+| `/mypage/schedule` | 취업 준비 일정 캘린더 (D-Day, 완료 처리) | 61~65, 66, 67 | 김이안 | 본인 |
+| `/admin` | 관리자 대시보드 | 69 | 원채원 | 관리자 |
+| `/admin/search` | 관리자 통합 검색 | 70 | 원채원 | 관리자 |
+| `/admin/users` | 회원 목록 (권한 변경, 이용 정지·해제) | 72 | 원채원 | 관리자 |
+| `/admin/users/[userId]` | 회원 상세 (프로필, 성장 기록·일정 열람·수정) | 54, 61, 72 | 원채원 | 관리자 |
+| `/admin/posts` | 게시글 관리 | 73 | 원채원 | 관리자 |
+| `/admin/comments` | 댓글 관리 | 74 | 원채원 | 관리자 |
+| `/admin/categories` | 카테고리·작업 유형·사용 도구 관리 | 75 | 원채원 | 관리자 |
+| `/api/images/[imageId]` | 게시글 이미지 표시 (권한 확인 후 signed URL, 화면 없음) | 32, 36, 78 | 채찬욱 | 공개 글은 누구나, 비공개·임시저장은 작성자·관리자 |
+| `/api/post-images` | 게시글 이미지 업로드·삭제 (화면 없음) | 32, 33 | 채찬욱 | 작성자·관리자 |
+| `/api/account/withdraw` | 회원 탈퇴 처리 (화면 없음) | 51 | 채찬욱 | 본인 |
+
+**오류 화면** (별도 주소 없이, 들어간 주소에서 그대로 보여준다)
+
+| 상황 | 화면 | 명세 | 파일 |
+|---|---|---|---|
+| 없는 주소, 탈퇴한 사용자·바뀐 닉네임의 블로그 | 404 | 18, 51, 88, 92 | `app/not-found.tsx` |
+| 권한이 없는 글 (비공개·임시저장), 관리자 주소에 일반 회원 | 403, '메인 피드로 나가기' 버튼 | 16, 88 | `components/common/Forbidden.tsx` |
+| 서버 오류 | 500 | 88 | `app/error.tsx` |
+
+알림(97번)은 헤더의 알림 창으로 열기 때문에 별도 주소가 없다. 알림 생성(댓글·답글·좋아요)은 DB 트리거로, 일정 마감 알림(67번)은 예약 작업(pg_cron 또는 Edge Function)으로 만든다(담당: 채찬욱).
+
+**라우트 규칙**
+
+- `app/` 안에는 화면 코드를 직접 작성하지 않는다. `page.tsx`는 데이터를 불러와 `components/`의 컴포넌트에 넘기는 역할만 한다.
+- 주소는 소문자와 하이픈만 사용하고, 목록은 복수형(`/posts`), 상세는 id(`/posts/123`), 동작은 `new`와 `edit`만 사용한다.
+- 동적 폴더 이름은 무엇이 들어가는지 알 수 있게 쓴다(`[postId]`, `[nickname]`). 기능명세의 `/posts/[id]`, `/users/[닉네임]`과 실제 주소는 같다.
+- 개인 블로그 주소에는 닉네임이 그대로 들어간다(한글·영어 모두 가능). 링크를 만들 때는 `lib/routes.ts`에서 인코딩한다. 닉네임을 바꾸면 블로그 주소도 바뀌고, 예전 주소는 404가 된다(92번).
+- 목록의 정렬·필터·검색어·페이지·탭은 URL 쿼리(`?sort=`, `?q=`, `?page=`, `?type=`, `?tab=` 등)로 관리해 새로고침과 뒤로가기에도 유지한다(7, 8, 84번).
+- 성장 기록과 일정은 본인과 관리자만 본다. 관리자는 `/admin/users/[userId]`에서 본다. 화면뿐 아니라 DB RLS로도 막는다(54, 61번).
+- 403은 따로 이동하지 않고 그 주소에서 안내 화면을 보여주며, 게시글 제목은 화면과 브라우저 탭 어디에도 넣지 않는다(16번).
+- 로그인이 필요한 주소에 비회원이 들어오면 `/login`으로 보내고, 로그인 후 원래 주소로 돌아간다(48, 53번). 이용 정지 계정은 `/account/suspended`로 보낸다(52번). 이 처리는 `proxy.ts`에서 한 번에 한다.
+- `app/api/`에는 브라우저가 직접 할 수 없는 서버 전용 처리만 둔다. 일반적인 저장·수정·삭제는 Server Action으로 처리한다.
+- 코드에 주소를 직접 쓰지 않고 `lib/routes.ts`에 모아 둔 주소를 가져다 쓴다.
+- 개발 시작 전, 표의 모든 주소에 빈 `page.tsx`를 먼저 만들어 `main`에 병합한 뒤 각자 작업을 시작한다.
 
 ## 개발 및 통합 방식
 
 모든 팀원은 동일한 초기 프로젝트를 기준으로 작업하며, 담당 기능별로 작업 영역을 나누어 개발한다.
 
 1. GitHub에서 초기 프로젝트를 내려받는다.
-2. 담당 기능에 해당하는 작업 폴더를 생성한다.
+2. `components/` 아래 담당 기능 폴더에서 작업한다.
 3. 개인 브랜치에서 기능을 개발한다.
 4. 공통 컴포넌트와 설정은 함께 사용한다.
 5. 담당 영역 외의 파일을 수정할 경우 사전에 공유한다.
@@ -132,10 +275,10 @@ main
 | 브랜치 | 담당자 | 담당 기능 |
 |---|---|---|
 | `main` | GitHub 관리자 | 최종 통합 코드 관리 |
-| `feature/wonchaewon` | 원채원 | 회원가입/로그인, 마이페이지, 관리자 |
-| `feature/chaechanwook` | 채찬욱 | 데이터베이스 및 공통 설정 |
-| `feature/kimian` | 김이안 | 메인페이지, 카테고리, 성장 기록 |
-| `feature/kimhansaem` | 김한샘 | 개인 블로그, 게시글 |
+| `feature/wonchaewon` | 원채원 | 회원가입/로그인, 마이페이지, 회원탈퇴 화면, 이용 정지 안내, 관리자 |
+| `feature/chaechanwook` | 채찬욱 | 데이터베이스, 공통 설정, 서버 API, proxy.ts, 알림 |
+| `feature/kimian` | 김이안 | 메인 피드, 카테고리, 성장 기록·취업 일정 |
+| `feature/kimhansaem` | 김한샘 | 개인 블로그, 게시글(포트폴리오/프로젝트/대외활동), 댓글, 좋아요 |
 
 **작업 순서**
 
@@ -198,7 +341,7 @@ feat: 마이페이지 프로필 수정 기능 구현
 | 파일 및 폴더 | 역할 |
 |---|---|
 | `components/common/` | 공통 UI 컴포넌트 관리 |
-| `src/app/globals.css` | 프로젝트 전체 공통 스타일 관리 |
+| `app/globals.css` | 프로젝트 전체 공통 스타일 관리 |
 | `styles/` | 추가 공통 스타일 관리 |
 | `lib/` | 공통 라이브러리 및 설정 관리 |
 | `types/` | 공통 타입 정의 관리 |
@@ -206,6 +349,7 @@ feat: 마이페이지 프로필 수정 기능 구현
 | `package-lock.json` | 패키지 버전 관리 |
 | `.gitignore` | Git 추적 제외 파일 관리 |
 | `.env.example` | 환경 변수 항목 공유 |
+| `.github/CODEOWNERS` | 기능 폴더별 담당자 관리 |
 
 **공통 스타일 관리**
 
@@ -279,7 +423,7 @@ feat: 마이페이지 프로필 수정 기능 구현
 
 | 팀원 | 담당 기능 |
 |---|---|
-| 원채원 | 회원가입/로그인, 마이페이지(계정 설정, 일정 관리), 관리자 기능 |
-| 채찬욱 | GitHub 관리자, 데이터베이스 및 공통 설정 |
-| 김이안 | 메인페이지, 카테고리별 게시물, 성장 기록 |
-| 김한샘 | 개인 포트폴리오 블로그, 게시글 상세보기, 게시글 작성 및 수정 |
+| 원채원 | 회원가입/로그인, 비밀번호 재설정, 이용 정지 안내, 마이페이지(프로필 설정, 내 게시글·활동 내역, 비밀번호 변경, 회원탈퇴 화면), 관리자 기능, 보호 경로 합의 |
+| 채찬욱 | GitHub 관리자, 데이터베이스 및 공통 설정, 서버 API(이미지 업로드·회원 탈퇴 처리), proxy.ts 구현, 알림(DB 트리거·예약 알림·헤더 알림 창) |
+| 김이안 | 메인 피드(탐색·검색·정렬·필터), 카테고리별 목록, 성장 기록(Before & After·활동 타임라인), 취업 준비 일정 |
+| 김한샘 | 개인 블로그·포트폴리오 갤러리, 게시글 작성·상세·수정(포트폴리오/프로젝트/대외활동 통합), 댓글, 좋아요 |
