@@ -1,19 +1,34 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 import type { Deadline } from './types';
+
+// 배너가 떠 있는 시간. 숫자를 키우면 더 오래 보인다.
+const VISIBLE_DURATION_MS = 7_000;
 
 type DeadlineBannerProps = {
   deadline: Deadline;
 };
 
 export function DeadlineBanner({ deadline }: DeadlineBannerProps) {
+  const [isHidden, setIsHidden] = useState(false);
+
+  useEffect(() => {
+    const timerId = setTimeout(() => setIsHidden(true), VISIBLE_DURATION_MS);
+
+    return () => clearTimeout(timerId);
+  }, []);
+
   return (
     // TODO: lib/routes.ts가 생기면 <Link href={ROUTES.schedule}>로 바꾼다.
     <button
       type="button"
-      className="type-caption mt-(--space-sm) flex h-12 w-full max-w-100 cursor-pointer items-center gap-(--space-xs) rounded-full border border-(--point-error) bg-(--bg-default) px-(--space-sm) shadow-md xl:absolute xl:top-(--space-xl) xl:right-(--space-sm) xl:mt-0 xl:w-7/25"
+      data-hidden={isHidden || undefined}
+      className="type-caption mx-auto mt-(--space-sm) flex h-12 w-full max-w-100 cursor-pointer items-center gap-(--space-xs) rounded-full border border-(--point-error) bg-(--bg-default) px-(--space-sm) shadow-md transition-all duration-700 not-hover:not-focus-visible:data-hidden:invisible not-hover:not-focus-visible:data-hidden:translate-x-5/4 not-hover:not-focus-visible:data-hidden:opacity-0 xl:absolute xl:top-(--space-lg) xl:right-(--space-sm) xl:mt-0 xl:w-7/25 starting:translate-x-5/4 starting:opacity-0"
     >
-      <span className="rounded-full bg-(--border-default) px-2 py-0.5 text-(--point-error)">
+      <span className="flex h-5 items-center rounded-full bg-(--border-default) px-(--space-xs) text-(--point-error)">
         마감임박
       </span>
       <span>

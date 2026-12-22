@@ -18,27 +18,27 @@ export function MainFeed({
   isLoginModalOpen = false,
 }: MainFeedProps) {
   return (
-    <main className="page w-full">
-      <div className="relative flex flex-col items-center pt-(--space-lg)">
-        <div className="pt-(--space-sm) pb-(--space-xs) text-center">
+    <main className="page flex w-full flex-1 flex-col overflow-x-clip">
+      {/* 화면이 길면 남는 높이를 제목, 카드, 버튼 사이에 고르게 나눈다. */}
+      <div className="flex flex-1 flex-col items-center justify-evenly pt-(--space-lg)">
+        <div className="relative w-full pt-(--space-sm) pb-(--space-xs) text-center">
           <h1 className="type-display">Portfolio by Category</h1>
           <p className="type-body mt-(--space-sm)">
             다양한 분야의 포트폴리오를 카테고리별로 한눈에 탐색해 보세요
           </p>
+          {isLoggedIn && <DeadlineBanner deadline={deadline} />}
         </div>
-
-        {isLoggedIn && <DeadlineBanner deadline={deadline} />}
 
         <CategoryShowcase categories={categories} />
 
         <div className="mt-(--space-lg) xl:pt-(--space-md)">
           {isLoggedIn ? (
-            <p className="py-3 text-(length:--fs-h2) font-medium">WELCOMEEEE</p>
+            <p className="flex h-15 items-center text-(length:--fs-h2) font-medium">WELCOMEEEE</p>
           ) : (
             // TODO: lib/routes.ts가 생기면 <Link href={ROUTES.login}>으로 바꾼다.
             <button
               type="button"
-              className="cursor-pointer rounded-full bg-(--bg-strong) px-(--space-xl) py-3 text-(length:--fs-h3) leading-7 font-medium text-(--text-inverse)"
+              className="h-13 cursor-pointer rounded-full bg-(--bg-strong) px-(--space-xl) text-(length:--fs-h3) leading-7 font-medium text-(--text-inverse)"
             >
               Login...
             </button>
