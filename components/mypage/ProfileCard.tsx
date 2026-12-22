@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { Cloud, Heart, LogOut, SquareArrowOutUpRight, Sun, UserCog } from 'lucide-react';
+import { LogOut, SquareArrowOutUpRight, UserCog } from 'lucide-react';
 
 import { logout } from '@/components/auth/actions';
+import { ProfileImage } from '@/components/common/ProfileImage';
 
 import { ROUTES } from './mypage-routes';
+import { ProfileBanner } from './ProfileBanner';
 
 import type { Profile } from './types';
 
@@ -15,20 +17,25 @@ const SMALL_BUTTON_CLASS =
   'flex h-9.5 cursor-pointer items-center justify-center rounded-(--radius-sm) border border-(--border-default) text-(length:--fs-body-sub) font-medium';
 
 export function ProfileCard({ profile }: ProfileCardProps) {
+  const grade = profile.gradeStatus.replace(' 재학', ''); // '4학년 재학' → '4학년'
+
   return (
     <section
       aria-label="내 프로필"
       className="border-(--border-default) max-xl:border-b max-xl:pb-(--space-md) xl:border-r"
     >
-      <div className="relative h-28.5 bg-(--bg-strong) text-(--text-inverse)">
-        <Cloud strokeWidth={1.2} className="absolute top-3 left-24 size-13 opacity-30" />
-        <Heart strokeWidth={1.4} className="absolute top-12 left-48 size-9 opacity-30" />
-        <Sun strokeWidth={1.2} className="absolute top-3 left-68 size-11 opacity-30" />
-      </div>
+      <ProfileBanner
+        imageUrl={profile.bannerUrl}
+        iconId={profile.bannerIcon}
+        hasPattern
+        className="h-28.5"
+      />
 
       <div className="px-(--space-md)">
         <div className="relative -mt-10 flex h-20 items-end justify-between">
-          <div className="size-20 rounded-(--radius-pill) border border-(--text-muted) bg-(--bg-sub)" />
+          <div className="relative size-20 overflow-hidden rounded-(--radius-pill) border border-(--text-muted) bg-(--bg-sub)">
+            <ProfileImage src={profile.avatarUrl} sizes="80px" />
+          </div>
           <Link
             href={`${ROUTES.profile}?tab=decorate`}
             scroll={false}
@@ -40,13 +47,10 @@ export function ProfileCard({ profile }: ProfileCardProps) {
 
         <div className="mt-(--space-sm) flex flex-col gap-1">
           <p className="flex items-end gap-(--space-xs)">
-            <span className="text-(length:--fs-h3) leading-7 font-bold">{profile.name}</span>
-            <span className="pb-1 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
-              @{profile.nickname}
-            </span>
+            <span className="text-(length:--fs-h3) leading-7 font-bold">{profile.nickname}</span>
           </p>
           <p className="min-h-11 text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
-            {profile.bio}
+            {profile.bio || '프로필 설정에서 한줄 소개를 적어 보세요.'}
           </p>
         </div>
 
@@ -54,13 +58,13 @@ export function ProfileCard({ profile }: ProfileCardProps) {
           <div className="flex flex-col gap-1">
             <dt className="text-(length:--fs-caption) leading-4 font-medium">전공, 학년</dt>
             <dd className="text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
-              {profile.major}, {profile.grade}
+              {[profile.major, grade].filter(Boolean).join(', ') || '-'}
             </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-(length:--fs-caption) leading-4 font-medium">희망직무</dt>
             <dd className="text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
-              {profile.job}
+              {profile.job || '-'}
             </dd>
           </div>
         </dl>

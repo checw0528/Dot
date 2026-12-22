@@ -1,20 +1,23 @@
+'use client';
+
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { Palette, ShieldUser, UserCog, UserRound, X } from 'lucide-react';
+
+import { FieldError } from '@/components/auth/FieldError';
 
 import { AccountPanel } from './AccountPanel';
 import { BasicInfoPanel } from './BasicInfoPanel';
 import { DecoratePanel } from './DecoratePanel';
 import { Modal } from './Modal';
 import { ROUTES } from './mypage-routes';
+import { useProfileForm } from './useProfileForm';
 
-import type { Profile, ProfileTab, UploadStatus } from './types';
+import type { Profile, ProfileTab } from './types';
 
 type ProfileModalProps = {
   profile: Profile;
   activeTab: ProfileTab;
-  bannerUpload?: UploadStatus;
-  avatarUpload?: UploadStatus;
   isPasswordChanged?: boolean;
 };
 
@@ -29,14 +32,11 @@ const TABS = [
   { id: 'account', label: '계정 관리', href: `${ROUTES.profile}?tab=account`, Icon: ShieldUser },
 ];
 
-// 퍼블리싱 단계: 저장은 아직 연결하지 않았다
-export function ProfileModal({
-  profile,
-  activeTab,
-  bannerUpload,
-  avatarUpload,
-  isPasswordChanged = false,
-}: ProfileModalProps) {
+const FORM_ID = 'profile-form';
+
+export function ProfileModal({ profile, activeTab, isPasswordChanged = false }: ProfileModalProps) {
+  const form = useProfileForm(profile);
+
   return (
     <Modal label="프로필 설정" closeHref={ROUTES.mypage} className="max-w-272.25 rounded-2xl">
       <div className="flex h-199 max-h-[calc(100dvh-4rem)] flex-col">
@@ -77,13 +77,24 @@ export function ProfileModal({
           {/* 탭을 옮겨도 입력한 내용이 남도록 세 화면을 모두 두고 하나만 보여준다 */}
           <div className="flex-1 p-(--space-md) md:p-8 md:pl-20">
             <div hidden={activeTab !== 'basic'}>
-              <BasicInfoPanel profile={profile} />
+              <BasicInfoPanel
+                key={JSON.stringify(profile)} // 저장된 값이 바뀌면 칸도 새 값으로 채운다
+                formId={FORM_ID}
+                profile={profile}
+                avatar={form.avatar}
+                fieldErrors={form.fieldErrors}
+                onFieldErrorChange={form.handleFieldErrorChange}
+                onSubmit={form.handleSubmit}
+              />
             </div>
             <div hidden={activeTab !== 'decorate'}>
               <DecoratePanel
                 profile={profile}
-                bannerUpload={bannerUpload}
-                avatarUpload={avatarUpload}
+                avatar={form.avatar}
+                banner={form.banner}
+                bannerIcon={form.bannerIcon}
+                isSaving={form.isPending}
+                onIconSelect={form.handleIconSelect}
               />
             </div>
             <div hidden={activeTab !== 'account'}>
@@ -92,7 +103,8 @@ export function ProfileModal({
           </div>
         </div>
 
-        <footer className="flex shrink-0 justify-end gap-(--space-xs) px-(--space-md) py-(--space-sm) text-(length:--fs-body-sub) leading-5 font-bold">
+        <footer className="flex shrink-0 items-center justify-end gap-(--space-xs) px-(--space-md) py-(--space-sm) text-(length:--fs-body-sub) leading-5 font-bold">
+          <FieldError id="profile-save-error" message={form.saveError} />
           <Link
             href={ROUTES.mypage}
             scroll={false}
@@ -101,10 +113,12 @@ export function ProfileModal({
             취소
           </Link>
           <button
-            type="button"
-            className="h-10.5 cursor-pointer rounded-(--radius-sm) bg-(--point-purple-darkest) px-8 text-(--text-inverse)"
+            type="submit"
+            form={FORM_ID}
+            disabled={form.isPending}
+            className="h-10.5 cursor-pointer rounded-(--radius-sm) bg-(--point-purple-darkest) px-8 text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
           >
-            프로필 저장하기
+            {form.isPending ? '저장하는 중이에요' : '프로필 저장하기'}
           </button>
         </footer>
       </div>

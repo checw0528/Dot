@@ -85,8 +85,12 @@ export async function checkNickname(nickname: string): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: isAvailable, error } = await supabase.rpc('check_nickname_available', {
     p_nickname: parsed.data,
+    p_exclude_user_id: user?.id, // 프로필 수정에서는 지금 내 닉네임을 그대로 써도 된다
   });
   if (error) {
     console.error('[checkNickname]', error);

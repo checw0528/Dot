@@ -1,18 +1,6 @@
-import type { LikedPost, MyComment, Profile, UploadStatus } from './types';
+import type { LikedPost, MyComment } from './types';
 
 // 퍼블리싱용 가짜 데이터. 기능을 연결하면 지운다
-export const MOCK_PROFILE: Profile = {
-  name: '김서연',
-  nickname: 'seoyeon_ux',
-  email: 'seoyeon.ux@university.ac.kr',
-  bio: '사용자 문제를 구조화하고 검증하는 과정을 기록해요.',
-  school: '한국대학교',
-  major: '시각디자인',
-  grade: '4학년',
-  field: '디자인',
-  job: 'UX/UI 디자이너',
-};
-
 export const MOCK_LIKED_POSTS: LikedPost[] = ['1', '2', '3', '4', '5', '6'].map((id) => ({
   id,
   authorNickname: 'dongmin_ux',
@@ -44,16 +32,3 @@ export const MOCK_COMMENTS: MyComment[] = [
     createdAt: '2026.11.29',
   },
 ];
-
-export const MOCK_BANNER_UPLOADING: UploadStatus = {
-  state: 'uploading',
-  fileName: 'hero_banner_v2.png',
-  percent: 65,
-  description: '업로드 중... (1.8MB / 2.8MB)',
-};
-
-export const MOCK_AVATAR_UPLOAD_ERROR: UploadStatus = {
-  state: 'error',
-  fileName: 'avatar_raw_4k.jpg',
-  message: '파일 크기는 최대 10MB 이하만 업로드할 수 있어요.',
-};

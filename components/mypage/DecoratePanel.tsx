@@ -1,36 +1,31 @@
-'use client';
+import { ProfileImage } from '@/components/common/ProfileImage';
 
-import { useState } from 'react';
-import { Ban, Code, Heart, Leaf, Lightbulb, Palette, Sparkles, Star } from 'lucide-react';
-
+import { BANNER_ICONS } from './banner-icons';
 import { PanelHeader } from './PanelHeader';
+import { ProfileBanner } from './ProfileBanner';
 import { UploadCard } from './UploadCard';
 
-import type { Profile, UploadStatus } from './types';
+import type { BannerIconId } from './schemas';
+import type { Profile } from './types';
+import type { ProfileImageField } from './useProfileImage';
 
 type DecoratePanelProps = {
   profile: Profile;
-  bannerUpload?: UploadStatus;
-  avatarUpload?: UploadStatus;
+  avatar: ProfileImageField;
+  banner: ProfileImageField;
+  bannerIcon: BannerIconId;
+  isSaving: boolean;
+  onIconSelect: (id: BannerIconId) => void;
 };
 
-const BANNER_ICONS = [
-  { label: '나뭇잎', Icon: Leaf },
-  { label: '반짝임', Icon: Sparkles },
-  { label: '팔레트', Icon: Palette },
-  { label: '코드', Icon: Code },
-  { label: '아이디어', Icon: Lightbulb },
-  { label: '하트', Icon: Heart },
-  { label: '별', Icon: Star },
-  { label: '없음', Icon: Ban },
-];
-
-export function DecoratePanel({ profile, bannerUpload, avatarUpload }: DecoratePanelProps) {
-  const [selectedLabel, setSelectedLabel] = useState('나뭇잎');
-  const selectedIcon = BANNER_ICONS.find(
-    ({ label }) => label === selectedLabel && label !== '없음',
-  );
-
+export function DecoratePanel({
+  profile,
+  avatar,
+  banner,
+  bannerIcon,
+  isSaving,
+  onIconSelect,
+}: DecoratePanelProps) {
   return (
     <div className="flex flex-col gap-(--space-sm) text-(length:--fs-body-sub)">
       <PanelHeader
@@ -39,19 +34,19 @@ export function DecoratePanel({ profile, bannerUpload, avatarUpload }: DecorateP
       />
 
       <div className="grid divide-(--border-default) max-lg:divide-y lg:grid-cols-2 lg:divide-x">
-        <UploadCard title="배경사진" shape="banner" status={bannerUpload} />
-        <UploadCard title="프로필 사진" shape="avatar" status={avatarUpload} />
+        <UploadCard title="배경사진" shape="banner" image={banner} isSaving={isSaving} />
+        <UploadCard title="프로필 사진" shape="avatar" image={avatar} isSaving={isSaving} />
       </div>
 
       <div className="flex flex-col gap-(--space-xs)">
         <p className="leading-5 font-bold">배경 아이콘 선택</p>
         <div className="grid grid-cols-4 gap-1 text-(length:--fs-caption) leading-4 font-medium lg:grid-cols-8">
-          {BANNER_ICONS.map(({ label, Icon }) => (
+          {BANNER_ICONS.map(({ id, label, Icon }) => (
             <button
-              key={label}
+              key={id}
               type="button"
-              aria-pressed={label === selectedLabel}
-              onClick={() => setSelectedLabel(label)}
+              aria-pressed={id === bannerIcon}
+              onClick={() => onIconSelect(id)}
               className="flex h-14.5 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-(--border-default) text-(--text-sub) aria-pressed:border-2 aria-pressed:border-(--point-purple-dark) aria-pressed:text-(--text-default)"
             >
               <Icon className="size-4.5" />
@@ -67,19 +62,14 @@ export function DecoratePanel({ profile, bannerUpload, avatarUpload }: DecorateP
       <div className="border-t border-(--border-default)">
         <p className="py-3 leading-4.5 font-bold">미리보기</p>
         <div className="overflow-hidden rounded-lg border border-(--border-default)">
-          <div className="flex h-28 justify-end bg-(--bg-strong) p-3">
-            {selectedIcon && (
-              <span className="flex size-9 items-center justify-center rounded-(--radius-pill) bg-(--bg-default)">
-                <selectedIcon.Icon className="size-4.5" />
-              </span>
-            )}
-          </div>
+          <ProfileBanner imageUrl={banner.url} iconId={bannerIcon} className="h-28" />
           <div className="flex flex-col gap-1 px-(--space-md) pb-(--space-md)">
-            <div className="-mt-10 size-16 rounded-(--radius-pill) bg-(--point-purple)" />
+            <div className="relative -mt-10 size-16 overflow-hidden rounded-(--radius-pill) bg-(--point-purple)">
+              <ProfileImage src={avatar.url} sizes="64px" />
+            </div>
             <p className="flex items-end gap-1 pt-(--space-xs)">
-              <span className="text-(length:--fs-body) leading-6 font-bold">{profile.name}</span>
-              <span className="pb-0.5 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
-                @{profile.nickname}
+              <span className="text-(length:--fs-body) leading-6 font-bold">
+                {profile.nickname}
               </span>
             </p>
             <p className="leading-5 text-(--text-sub)">{profile.bio}</p>

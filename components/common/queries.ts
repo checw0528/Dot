@@ -4,6 +4,8 @@ import { connection } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
 
+import { getProfileAssetUrl } from './profile-asset';
+
 import type { Viewer } from './types';
 
 // 지금 로그인한 사람. 로그인하지 않았으면 guest
@@ -17,7 +19,7 @@ export async function getViewer(): Promise<Viewer> {
 
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('nickname, role')
+    .select('nickname, role, avatar_path')
     .eq('auth_user_id', user.id)
     .maybeSingle();
   if (error || !profile) console.error('[getViewer] 프로필을 찾지 못함', error);
@@ -25,6 +27,7 @@ export async function getViewer(): Promise<Viewer> {
   return {
     role: profile?.role === 'admin' ? 'admin' : 'user',
     nickname: profile?.nickname ?? '회원',
+    avatarUrl: getProfileAssetUrl(supabase, profile?.avatar_path ?? null),
     hasNewNotification: false, // TODO: 알림 기능이 연결되면 실제 값으로 바꾼다 (담당: 채찬욱)
   };
 }

@@ -1,9 +1,7 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
-
-import { checkNickname } from './actions';
 import { FieldError } from './FieldError';
+import { useNicknameCheck } from './useNicknameCheck';
 
 type NicknameFieldProps = {
   errorMessage?: string;
@@ -11,19 +9,8 @@ type NicknameFieldProps = {
 };
 
 export function NicknameField({ errorMessage, onErrorChange }: NicknameFieldProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isAvailable, setIsAvailable] = useState(false);
-  const [isChecking, startChecking] = useTransition();
-
-  const handleCheck = () => {
-    const nickname = inputRef.current?.value ?? '';
-    startChecking(async () => {
-      const result = await checkNickname(nickname);
-      if (inputRef.current?.value !== nickname) return; // 확인하는 사이에 고쳤으면 무시
-      setIsAvailable(result.ok);
-      onErrorChange(result.ok ? undefined : (result.fieldErrors?.nickname ?? [result.message]));
-    });
-  };
+  const { inputRef, isAvailable, isChecking, handleCheck, handleEdit } =
+    useNicknameCheck(onErrorChange);
 
   return (
     <div className="flex flex-col gap-1">
@@ -38,7 +25,7 @@ export function NicknameField({ errorMessage, onErrorChange }: NicknameFieldProp
           type="text"
           autoComplete="nickname"
           placeholder="예: seoyeon_ux"
-          onChange={() => setIsAvailable(false)}
+          onChange={handleEdit}
           aria-invalid={errorMessage ? true : undefined}
           aria-describedby={errorMessage ? 'nickname-error' : 'nickname-help'}
           className="input aria-invalid:bg-(--point-error-bg)!"

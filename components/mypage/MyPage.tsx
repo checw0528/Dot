@@ -1,12 +1,14 @@
+import { Suspense } from 'react';
+
 import { MOCK_SCHEDULES, MOCK_TODAY } from '@/components/schedule/mock-data';
 import { ScheduleCalendar } from '@/components/schedule/ScheduleCalendar';
 import { UpcomingSchedules } from '@/components/schedule/UpcomingSchedules';
 
 import { GrowthCard } from './GrowthCard';
 import { LikedPosts } from './LikedPosts';
-import { MOCK_COMMENTS, MOCK_LIKED_POSTS, MOCK_PROFILE } from './mock-data';
+import { MOCK_COMMENTS, MOCK_LIKED_POSTS } from './mock-data';
 import { MyComments } from './MyComments';
-import { ProfileCard } from './ProfileCard';
+import { MyProfileCard } from './MyProfileCard';
 import { StickyColumn } from './StickyColumn';
 
 import type { LikedPost } from './types';
@@ -23,7 +25,11 @@ export function MyPage({ likedPosts = MOCK_LIKED_POSTS }: MyPageProps) {
       <div className="row-bottom mt-0! max-xl:grid-cols-1! max-xl:gap-(--column-gap-top)!">
         <div className="max-xl:contents">
           <div className="row-top grid-cols-[334px_minmax(0,1fr)]! pr-0.75 max-xl:order-1 max-xl:grid-cols-1! max-xl:pr-0">
-            <ProfileCard profile={MOCK_PROFILE} />
+            <Suspense
+              fallback={<div className="min-h-124 border-(--border-default) xl:border-r" />}
+            >
+              <MyProfileCard />
+            </Suspense>
             <ScheduleCalendar schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
           </div>
           <div className="mt-(--section-gap) max-xl:order-3 max-xl:mt-3">

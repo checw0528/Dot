@@ -3,6 +3,7 @@ import { clsx } from 'clsx';
 import { Bell, ShieldUser, SquarePen } from 'lucide-react';
 
 import { ROUTES } from './common-routes';
+import { ProfileImage } from './ProfileImage';
 
 import type { Viewer } from './types';
 
@@ -49,8 +50,16 @@ export function HeaderActions({ viewer }: HeaderActionsProps) {
           >
             <Bell className="size-full" />
           </button>
-          <Link href={ROUTES.mypage} aria-label="마이페이지" className="header__avatar">
-            {viewer.nickname.slice(0, 1)}
+          <Link
+            href={ROUTES.mypage}
+            aria-label="마이페이지"
+            className="header__avatar relative overflow-hidden"
+          >
+            {viewer.avatarUrl ? (
+              <ProfileImage src={viewer.avatarUrl} sizes="37px" />
+            ) : (
+              [...viewer.nickname][0]
+            )}
           </Link>
         </>
       )}
