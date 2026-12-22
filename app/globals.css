@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap");
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* ========== 1. 디자인 토큰 (Figma 변수) ========== */
 :root {
@@ -264,3 +265,12 @@
   gap: var(--post-gap);
 }
 .pagination { margin-top: var(--pagination-gap); }
+
+/* ========== 5. 기본 글꼴·글자색 ========== */
+@layer base {
+  body {
+    font-family: var(--font-kr);
+    color: var(--text-default);
+    background: var(--bg-default);
+  }
+}
