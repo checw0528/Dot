@@ -266,3 +266,12 @@
   gap: var(--post-gap);
 }
 .pagination { margin-top: var(--pagination-gap); }
+
+/* ========== 5. 기본 글꼴·글자색 ========== */
+@layer base {
+  body {
+    font-family: var(--font-kr);
+    color: var(--text-default);
+    background: var(--bg-default);
+  }
+}
