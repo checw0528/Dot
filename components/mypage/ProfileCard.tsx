@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Cloud, Heart, LogOut, SquareArrowOutUpRight, Sun, UserCog } from 'lucide-react';
 
+import { logout } from '@/components/auth/actions';
+
 import { ROUTES } from './mypage-routes';
 
 import type { Profile } from './types';
@@ -74,10 +76,12 @@ export function ProfileCard({ profile }: ProfileCardProps) {
             <UserCog className="size-4" />
             계정설정
           </Link>
-          <button type="button" className={SMALL_BUTTON_CLASS}>
-            <LogOut className="size-4" />
-            로그아웃
-          </button>
+          <form action={logout}>
+            <button type="submit" className={`${SMALL_BUTTON_CLASS} w-full`}>
+              <LogOut className="size-4" />
+              로그아웃
+            </button>
+          </form>
         </div>
       </div>
     </section>

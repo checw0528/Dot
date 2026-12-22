@@ -1,10 +1,41 @@
+'use client';
+
+import { startTransition, useActionState, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Eye } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
+import { z } from 'zod';
 
+import { login } from './actions';
 import { ROUTES } from './auth-routes';
+import { FieldError } from './FieldError';
+import { PasswordField } from './PasswordField';
+import { loginSchema } from './schemas';
 
-// 퍼블리싱 단계: 로그인 처리와 비밀번호 보기는 아직 연결하지 않았다
+import type { ChangeEvent, SubmitEvent } from 'react';
+import type { LoginFieldErrors } from './types';
+
 export function LoginForm() {
+  const [result, submitAction, isPending] = useActionState(login, null);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+    setFieldErrors(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors);
+    if (!parsed.success) return;
+
+    // 로그인이 필요한 화면에서 왔으면 로그인 후 그 화면으로 돌아간다 (proxy.ts가 next를 붙여 준다)
+    formData.set('next', new URLSearchParams(window.location.search).get('next') ?? '');
+    startTransition(() => submitAction(formData));
+  };
+
+  // 고치기 시작한 칸의 오류만 지운다
+  const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
+    const { name } = event.target;
+    setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
   return (
     <main className="flex flex-1 items-center justify-center bg-(--bg-sub) px-(--page-padding-x) py-(--space-lg)">
       <div className="relative flex w-full max-w-105 flex-col gap-(--space-sm)">
@@ -34,42 +65,39 @@ export function LoginForm() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <form className="flex flex-col gap-(--space-sm)">
+            <form
+              method="post"
+              noValidate
+              onSubmit={handleSubmit}
+              onChange={handleChange}
+              className="flex flex-col gap-(--space-sm)"
+            >
               <div className="flex flex-col gap-1">
                 <label htmlFor="email" className="leading-5 font-bold text-(--text-sub)">
                   이메일
                 </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="name@university.ac.kr"
-                  className="input"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label htmlFor="password" className="leading-5 font-bold text-(--text-sub)">
-                  비밀번호
-                </label>
-                <div className="input-box">
+                <div>
                   <input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder="비밀번호를 입력해 주세요"
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@university.ac.kr"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+                    className="input aria-invalid:bg-(--point-error-bg)!"
                   />
-                  <button
-                    type="button"
-                    aria-label="비밀번호 보기"
-                    className="cursor-pointer text-(--text-sub)"
-                  >
-                    <Eye className="size-4" />
-                  </button>
+                  <FieldError id="email-error" message={fieldErrors.email?.[0]} />
                 </div>
               </div>
+
+              <PasswordField
+                id="password"
+                label="비밀번호"
+                placeholder="비밀번호를 입력해 주세요"
+                autoComplete="current-password"
+                errorMessage={fieldErrors.password?.[0]}
+              />
 
               <div className="flex items-center justify-between">
                 <label className="relative flex cursor-pointer items-center gap-(--space-xs) leading-5.5 text-(--text-sub)">
@@ -89,13 +117,18 @@ export function LoginForm() {
                 </Link>
               </div>
 
-              {/* 로그인 기능을 연결할 때 type="submit"으로 바꾼다 (지금 submit이면 비밀번호가 주소창에 노출됨) */}
-              <button
-                type="button"
-                className="h-9 cursor-pointer rounded-(--radius-sm) bg-(--point-purple-dark) leading-5 font-semibold text-(--text-inverse)"
-              >
-                로그인하기
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="h-9 w-full cursor-pointer rounded-(--radius-sm) bg-(--point-purple-dark) leading-5 font-semibold text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
+                >
+                  {isPending ? '로그인 중이에요' : '로그인하기'}
+                </button>
+                {!isPending && result?.ok === false && (
+                  <FieldError id="login-error" message={result.message} />
+                )}
+              </div>
             </form>
 
             <p className="flex justify-center gap-1 border-t border-(--point-purple) pt-(--space-sm) leading-5.5 text-(--text-muted)">

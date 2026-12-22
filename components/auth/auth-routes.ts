@@ -4,4 +4,5 @@ export const ROUTES = {
   login: '/login',
   signup: '/signup',
   forgotPassword: '/forgot-password',
+  afterLogin: '/mypage', // TODO: 메인 피드가 합쳐지면 '/feed'로 바꾼다
 } as const;

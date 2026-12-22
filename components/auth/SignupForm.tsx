@@ -1,29 +1,38 @@
 'use client';
 
-import { useState } from 'react';
+import { startTransition, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { z } from 'zod';
 
+import { signup } from './actions';
 import { AuthLayout } from './AuthLayout';
 import { ROUTES } from './auth-routes';
 import { FieldError } from './FieldError';
+import { NicknameField } from './NicknameField';
 import { PasswordField } from './PasswordField';
 import { signupSchema } from './schemas';
+import { SignupMailNotice } from './SignupMailNotice';
 import { TermsAgreement } from './TermsAgreement';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
-import type { SignupFieldErrors } from './types';
+import type { ActionResult, SignupFieldErrors } from './types';
 
-// 입력값 검사만 한다. 가입 처리와 이메일·닉네임 중복 확인은 아직 연결하지 않았다
 export function SignupForm() {
   const [fieldErrors, setFieldErrors] = useState<SignupFieldErrors>({});
+  const [result, submitAction, isPending] = useActionState(submitSignup, null);
+
+  async function submitSignup(prev: ActionResult | null, formData: FormData) {
+    const nextResult = await signup(prev, formData);
+    if (!nextResult.ok) setFieldErrors(nextResult.fieldErrors ?? {});
+    return nextResult;
+  }
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const parsed = signupSchema.safeParse(Object.fromEntries(formData));
     setFieldErrors(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors);
-    // TODO: 검사를 통과하면 여기서 회원가입 Server Action을 호출한다
+    if (parsed.success) startTransition(() => submitAction(formData));
   };
 
   // 고치기 시작한 칸의 오류만 지운다
@@ -31,6 +40,8 @@ export function SignupForm() {
     const { name } = event.target;
     setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+
+  if (result?.ok) return <SignupMailNotice />;
 
   return (
     <AuthLayout backHref={ROUTES.login}>
@@ -76,39 +87,12 @@ export function SignupForm() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="nickname" className="leading-5 font-bold text-(--text-sub)">
-              닉네임
-            </label>
-            <div className="flex gap-(--space-xs)">
-              <input
-                id="nickname"
-                name="nickname"
-                type="text"
-                autoComplete="nickname"
-                placeholder="예: seoyeon_ux"
-                aria-invalid={fieldErrors.nickname ? true : undefined}
-                aria-describedby={fieldErrors.nickname ? 'nickname-error' : 'nickname-help'}
-                className="input aria-invalid:bg-(--point-error-bg)!"
-              />
-              <button
-                type="button"
-                className="shrink-0 cursor-pointer rounded-(--radius-sm) bg-(--point-purple) px-(--space-sm) leading-5 font-bold text-(--text-inverse)"
-              >
-                중복 확인
-              </button>
-            </div>
-            {fieldErrors.nickname ? (
-              <FieldError id="nickname-error" message={fieldErrors.nickname?.[0]} />
-            ) : (
-              <p
-                id="nickname-help"
-                className="text-(length:--fs-caption) leading-4 text-(--text-sub)"
-              >
-                닉네임은 개인 블로그 주소(/users/닉네임)로 사용돼요.
-              </p>
-            )}
-          </div>
+          <NicknameField
+            errorMessage={fieldErrors.nickname?.[0]}
+            onErrorChange={(messages) =>
+              setFieldErrors((prev) => ({ ...prev, nickname: messages }))
+            }
+          />
 
           <PasswordField
             id="password"
@@ -124,12 +108,18 @@ export function SignupForm() {
           />
           <TermsAgreement errorMessage={fieldErrors.terms?.[0]} />
 
-          <button
-            type="submit"
-            className="h-11.5 cursor-pointer rounded-(--radius-sm) bg-(--point-purple-dark) leading-5 font-bold text-(--text-inverse)"
-          >
-            회원가입 완료
-          </button>
+          <div>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="h-11.5 w-full cursor-pointer rounded-(--radius-sm) bg-(--point-purple-dark) leading-5 font-bold text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
+            >
+              {isPending ? '가입하는 중이에요' : '회원가입 완료'}
+            </button>
+            {!isPending && result?.ok === false && (
+              <FieldError id="signup-error" message={result.message} />
+            )}
+          </div>
         </form>
 
         <p className="flex justify-center gap-1 border-t border-(--point-purple) pt-(--space-sm) leading-5.5 text-(--text-muted)">

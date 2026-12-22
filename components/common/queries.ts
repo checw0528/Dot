@@ -1,0 +1,30 @@
+import 'server-only';
+
+import { connection } from 'next/server';
+
+import { createClient } from '@/lib/supabase/server';
+
+import type { Viewer } from './types';
+
+// 지금 로그인한 사람. 로그인하지 않았으면 guest
+export async function getViewer(): Promise<Viewer> {
+  await connection(); // 로그인 정보는 사람마다 다르므로 미리 만들어 두지 않고 요청이 올 때 읽는다
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser(); // 비로그인도 error로 오기 때문에 user만 본다
+  if (!user) return { role: 'guest' };
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('nickname, role')
+    .eq('auth_user_id', user.id)
+    .maybeSingle();
+  if (error || !profile) console.error('[getViewer] 프로필을 찾지 못함', error);
+
+  return {
+    role: profile?.role === 'admin' ? 'admin' : 'user',
+    nickname: profile?.nickname ?? '회원',
+    hasNewNotification: false, // TODO: 알림 기능이 연결되면 실제 값으로 바꾼다 (담당: 채찬욱)
+  };
+}

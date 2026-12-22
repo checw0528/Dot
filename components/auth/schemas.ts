@@ -1,19 +1,30 @@
 import { z } from 'zod';
 
-const NICKNAME_ERROR =
+export const NICKNAME_ERROR =
   '이미 사용 중이거나 사용할 수 없는 닉네임이에요.\n(2~16자, / ? # 불가 · 대소문자 구분 없음)';
+
+const emailSchema = z
+  .string()
+  .trim()
+  .min(1, { error: '이메일을 입력해 주세요.' })
+  .pipe(z.email({ error: '올바른 이메일 형식이 아니에요.' }));
+
+export const nicknameSchema = z
+  .string()
+  .trim()
+  .regex(/^[^/?#]{2,16}$/, { error: NICKNAME_ERROR });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, { error: '비밀번호를 입력해 주세요.' }),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export const signupSchema = z
   .object({
-    email: z
-      .string()
-      .trim()
-      .min(1, { error: '이메일을 입력해 주세요.' })
-      .pipe(z.email({ error: '올바른 이메일 형식이 아니에요.' })),
-    nickname: z
-      .string()
-      .trim()
-      .regex(/^[^/?#]{2,16}$/, { error: NICKNAME_ERROR }),
+    email: emailSchema,
+    nickname: nicknameSchema,
     password: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/, {
       error: '비밀번호는 영문과 숫자를 포함해 8자 이상이어야 해요.',
     }),

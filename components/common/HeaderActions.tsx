@@ -50,7 +50,7 @@ export function HeaderActions({ viewer }: HeaderActionsProps) {
             <Bell className="size-full" />
           </button>
           <Link href={ROUTES.mypage} aria-label="마이페이지" className="header__avatar">
-            {viewer.name.slice(0, 1)}
+            {viewer.nickname.slice(0, 1)}
           </Link>
         </>
       )}

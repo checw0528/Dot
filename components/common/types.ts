@@ -1,3 +1,2 @@
 export type Viewer =
-  | { role: 'guest' }
-  | { role: 'user' | 'admin'; name: string; nickname: string; hasNewNotification: boolean };
+  { role: 'guest' } | { role: 'user' | 'admin'; nickname: string; hasNewNotification: boolean };

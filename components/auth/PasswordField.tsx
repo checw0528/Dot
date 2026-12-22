@@ -1,4 +1,7 @@
-import { Eye } from 'lucide-react';
+'use client';
+
+import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { FieldError } from './FieldError';
 
@@ -21,7 +24,9 @@ export function PasswordField({
   icon,
   errorMessage,
 }: PasswordFieldProps) {
+  const [isVisible, setIsVisible] = useState(false);
   const errorId = `${id}-error`;
+  const VisibilityIcon = isVisible ? EyeOff : Eye;
 
   return (
     <div className="flex flex-col gap-1">
@@ -34,7 +39,7 @@ export function PasswordField({
           <input
             id={id}
             name={id}
-            type="password"
+            type={isVisible ? 'text' : 'password'}
             autoComplete={autoComplete}
             placeholder={placeholder}
             aria-invalid={errorMessage ? true : undefined}
@@ -43,9 +48,11 @@ export function PasswordField({
           <button
             type="button"
             aria-label={`${label} 보기`}
+            aria-pressed={isVisible}
+            onClick={() => setIsVisible((prev) => !prev)}
             className="cursor-pointer text-(--text-sub)"
           >
-            <Eye className="size-4" />
+            <VisibilityIcon className="size-4" />
           </button>
         </div>
         <FieldError id={errorId} message={errorMessage} />
