@@ -8,11 +8,19 @@ type PasswordFieldProps = {
   id: string;
   label: string;
   placeholder: string;
+  autoComplete?: 'new-password' | 'current-password';
   icon?: ReactNode;
   errorMessage?: string;
 };
 
-export function PasswordField({ id, label, placeholder, icon, errorMessage }: PasswordFieldProps) {
+export function PasswordField({
+  id,
+  label,
+  placeholder,
+  autoComplete = 'new-password',
+  icon,
+  errorMessage,
+}: PasswordFieldProps) {
   const errorId = `${id}-error`;
 
   return (
@@ -27,7 +35,7 @@ export function PasswordField({ id, label, placeholder, icon, errorMessage }: Pa
             id={id}
             name={id}
             type="password"
-            autoComplete="new-password"
+            autoComplete={autoComplete}
             placeholder={placeholder}
             aria-invalid={errorMessage ? true : undefined}
             aria-describedby={errorMessage ? errorId : undefined}
