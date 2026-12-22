@@ -7,6 +7,22 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "onikenqjanvzmooucjiy.supabase.co",
+        port: "",
+        pathname: "/storage/v1/object/public/**",
+      },
+      {
+        protocol: "https",
+        hostname: "onikenqjanvzmooucjiy.supabase.co",
+        port: "",
+        pathname: "/storage/v1/object/sign/**",
+      },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {

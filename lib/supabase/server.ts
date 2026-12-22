@@ -1,0 +1,35 @@
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+
+import type { Database } from '@/types/database.types';
+
+export async function createClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error(
+      'Supabase 환경 변수(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)가 설정되지 않았습니다.',
+    );
+  }
+
+  const cookieStore = await cookies();
+
+  return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, options);
+          });
+        } catch {
+          // 서버 컴포넌트에서는 쿠키를 직접 쓸 수 없으므로 무시합니다.
+          // 세션 쿠키 갱신은 루트 proxy.ts에서 처리합니다.
+        }
+      },
+    },
+  });
+}
