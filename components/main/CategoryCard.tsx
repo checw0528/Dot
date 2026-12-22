@@ -1,13 +1,15 @@
-import type { LucideIcon } from 'lucide-react';
+import { CATEGORY_ICONS } from './category-icons';
+
 import type { Category, CategorySlug } from './types';
 
 type CategoryCardProps = {
   category: Category;
-  icon: LucideIcon;
   onSelect: (slug: CategorySlug) => void;
 };
 
-export function CategoryCard({ category, icon: Icon, onSelect }: CategoryCardProps) {
+export function CategoryCard({ category, onSelect }: CategoryCardProps) {
+  const Icon = CATEGORY_ICONS[category.slug];
+
   const handleClick = () => onSelect(category.slug);
 
   return (
