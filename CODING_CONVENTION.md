@@ -149,7 +149,7 @@ Dot/ (레포 루트)
 │  │  ├─ password/                # 비밀번호 변경 - 원채원
 │  │  ├─ withdraw/                # 회원탈퇴 - 원채원
 │  │  ├─ growth/                  # 성장 기록 (Before & After·활동 타임라인) - 김이안
-│  │  └─ schedule/                # 취업 준비 일정 캘린더 - 김이안
+│  │  └─ schedule/                # 취업 준비 일정 캘린더 - 원채원
 │  ├─ admin/                      # 관리자 대시보드 - 원채원
 │  │  ├─ search/                  # 관리자 통합 검색
 │  │  ├─ users/                   # 회원 목록
@@ -169,6 +169,7 @@ Dot/ (레포 루트)
 │  ├─ main/                       # 김이안
 │  ├─ category/                   # 김이안
 │  ├─ growth/                     # 김이안
+│  ├─ schedule/                   # 원채원
 │  ├─ blog/                       # 김한샘
 │  ├─ post/                       # 김한샘 (에디터 폼·대표 고정·도구·태그 등)
 │  ├─ comment/                    # 김한샘
@@ -235,6 +236,7 @@ components/post/
 /components/main/       @김이안-kimian98
 /components/category/   @김이안-kimian98
 /components/growth/     @김이안-kimian98
+/components/schedule/   @원채원-hingpew
 /components/blog/       @김한샘-rlagkstoa04
 /components/post/       @김한샘-rlagkstoa04
 /components/comment/    @김한샘-rlagkstoa04
@@ -279,7 +281,7 @@ components/post/
 | `/mypage/password` | 비밀번호 변경 | 100 | 원채원 | 본인 |
 | `/mypage/withdraw` | 회원탈퇴 (안내 사항, 비밀번호 재입력, 동의 후 탈퇴) | 51 | 원채원 | 본인 |
 | `/mypage/growth` | 성장 기록 (Before & After, 활동 타임라인) | 54\~60 | 김이안 | 본인 |
-| `/mypage/schedule` | 취업 준비 일정 캘린더 (D-Day, 완료 처리) | 61\~67 | 김이안 | 본인 |
+| `/mypage/schedule` | 취업 준비 일정 캘린더 (D-Day, 완료 처리) | 61\~67 | 원채원 | 본인 |
 | `/admin` | 관리자 대시보드 | 69 | 원채원 | 관리자 |
 | `/admin/search` | 관리자 통합 검색 | 70 | 원채원 | 관리자 |
 | `/admin/users` | 회원 목록 (권한 변경, 이용 정지·해제) | 72 | 원채원 | 관리자 |
@@ -742,9 +744,9 @@ README대로 팀원마다 개인 브랜치 하나에서 작업하고, PR로 `mai
 | 브랜치 | 담당자 | 담당 기능 |
 | --- | --- | --- |
 | `main` | 채찬욱 (GitHub 관리자) | 최종 통합 코드. 보호 브랜치로 설정 |
-| `feature/wonchaewon` | 원채원 | 회원가입/로그인, 마이페이지(프로필 설정, 활동 내역, 비밀번호 변경, 회원탈퇴), 이용 정지 안내, 관리자 |
+| `feature/wonchaewon` | 원채원 | 회원가입/로그인, 마이페이지(프로필 설정, 활동 내역, 비밀번호 변경, 회원탈퇴), 취업 일정, 이용 정지 안내, 관리자 |
 | `feature/chaechanwook` | 채찬욱 | 데이터베이스, 공통 설정, 서버 API, proxy.ts, 알림 |
-| `feature/kimian` | 김이안 | 메인 피드, 카테고리, 성장 기록·취업 일정 |
+| `feature/kimian` | 김이안 | 메인 피드, 카테고리, 성장 기록 |
 | `feature/kimhansaem` | 김한샘 | 개인 블로그, 게시글(포트폴리오/프로젝트/대외활동), 댓글, 좋아요 |
 
 ### 하루 작업 순서 (명령어 그대로 따라 하기)
