@@ -39,7 +39,7 @@ export function LikedPosts({ posts }: LikedPostsProps) {
               <li key={post.id}>
                 <Link
                   href={ROUTES.post(post.id)}
-                  className="flex h-73 items-end justify-between bg-(--bg-sub) p-3.5 pb-5 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)"
+                  className="flex aspect-320/292 items-end justify-between bg-(--bg-sub) p-3.5 pb-5 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)"
                 >
                   @{post.authorNickname}
                   <Heart

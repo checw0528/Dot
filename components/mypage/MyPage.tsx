@@ -7,6 +7,7 @@ import { LikedPosts } from './LikedPosts';
 import { MOCK_COMMENTS, MOCK_LIKED_POSTS, MOCK_PROFILE } from './mock-data';
 import { MyComments } from './MyComments';
 import { ProfileCard } from './ProfileCard';
+import { StickyColumn } from './StickyColumn';
 
 import type { LikedPost } from './types';
 
@@ -16,19 +17,29 @@ type MyPageProps = {
 
 export function MyPage({ likedPosts = MOCK_LIKED_POSTS }: MyPageProps) {
   return (
-    <main className="page mx-auto w-full max-w-360">
+    <main className="page">
       <h1 className="sr-only">마이페이지</h1>
-      <div className="row-top max-xl:grid-cols-1!">
-        <ProfileCard profile={MOCK_PROFILE} />
-        <ScheduleCalendar schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
-        <div className="flex flex-col gap-(--space-md)">
-          <GrowthCard />
-          <UpcomingSchedules schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
+      {/* 좁은 화면에서는 두 칸을 풀어서(contents) 한 줄로 쌓고, order로 순서를 정한다 */}
+      <div className="row-bottom mt-0! max-xl:grid-cols-1! max-xl:gap-(--column-gap-top)!">
+        <div className="max-xl:contents">
+          <div className="row-top grid-cols-[334px_minmax(0,1fr)]! pr-0.75 max-xl:order-1 max-xl:grid-cols-1! max-xl:pr-0">
+            <ProfileCard profile={MOCK_PROFILE} />
+            <ScheduleCalendar schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
+          </div>
+          <div className="mt-(--section-gap) max-xl:order-3 max-xl:mt-3">
+            <LikedPosts posts={likedPosts} />
+          </div>
         </div>
-      </div>
-      <div className="row-bottom max-xl:grid-cols-1!">
-        <LikedPosts posts={likedPosts} />
-        <MyComments comments={MOCK_COMMENTS} />
+
+        <StickyColumn className="max-xl:contents">
+          <div className="flex min-h-124 flex-col gap-(--space-md) pl-px max-xl:order-2 max-xl:min-h-0 max-xl:pl-0">
+            <GrowthCard />
+            <UpcomingSchedules schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
+          </div>
+          <div className="mt-(--section-gap) max-xl:order-4 max-xl:mt-0">
+            <MyComments comments={MOCK_COMMENTS} />
+          </div>
+        </StickyColumn>
       </div>
     </main>
   );
