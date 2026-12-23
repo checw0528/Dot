@@ -6,6 +6,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   email_exists: '이미 가입된 이메일이에요. 로그인해 주세요.',
   email_address_invalid: '사용할 수 없는 이메일이에요. 다른 이메일을 입력해 주세요.',
   weak_password: '더 어려운 비밀번호를 사용해 주세요.',
+  same_password: '현재 비밀번호와 동일한 비밀번호로 변경할 수 없어요.',
   over_request_rate_limit: '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
   over_email_send_rate_limit: '메일을 너무 많이 보냈어요. 잠시 후 다시 시도해 주세요.',
 };

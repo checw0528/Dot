@@ -1,18 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { startTransition, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RotateCcwKey, X } from 'lucide-react';
 import { z } from 'zod';
 
+import { FieldError } from '@/components/auth/FieldError';
 import { PasswordField } from '@/components/auth/PasswordField';
 
+import { changePassword } from './actions';
 import { Modal } from './Modal';
 import { ROUTES } from './mypage-routes';
 import { passwordChangeSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
+import type { ActionResult } from '@/components/auth/types';
 import type { PasswordFieldErrors } from './types';
 
 type PasswordChangeModalProps = {
@@ -21,21 +24,24 @@ type PasswordChangeModalProps = {
 
 const ACCOUNT_HREF = `${ROUTES.profile}?tab=account`;
 
-// 입력값 검사만 한다. 실제 비밀번호 변경은 아직 연결하지 않았다
 export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
   const [fieldErrors, setFieldErrors] = useState<PasswordFieldErrors>({});
+  const [result, submitAction, isPending] = useActionState(submitPassword, null);
   const router = useRouter();
+
+  async function submitPassword(prev: ActionResult | null, formData: FormData) {
+    const nextResult = await changePassword(prev, formData);
+    if (nextResult.ok) router.push(`${ACCOUNT_HREF}&changed=password`, { scroll: false });
+    else setFieldErrors(nextResult.fieldErrors ?? {});
+    return nextResult;
+  }
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const parsed = passwordChangeSchema.safeParse(Object.fromEntries(formData));
-    if (!parsed.success) {
-      setFieldErrors(z.flattenError(parsed.error).fieldErrors);
-      return;
-    }
-    // TODO: 여기서 비밀번호 변경 Server Action을 호출한다
-    router.push(`${ACCOUNT_HREF}&changed=password`, { scroll: false });
+    setFieldErrors(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors);
+    if (parsed.success) startTransition(() => submitAction(formData));
   };
 
   const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
@@ -98,7 +104,10 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           </Link>
         </div>
 
-        <footer className="flex justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-xs) leading-5 font-bold">
+        <footer className="flex items-center justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-xs) leading-5 font-bold">
+          {!isPending && result?.ok === false && !result.fieldErrors && (
+            <FieldError id="password-change-error" message={result.message} />
+          )}
           <Link
             href={ACCOUNT_HREF}
             scroll={false}
@@ -108,9 +117,10 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           </Link>
           <button
             type="submit"
-            className="h-10.5 cursor-pointer rounded-(--radius-sm) bg-(--bg-strong) px-(--space-sm) text-(--text-inverse)"
+            disabled={isPending}
+            className="h-10.5 cursor-pointer rounded-(--radius-sm) bg-(--bg-strong) px-(--space-sm) text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
           >
-            비밀번호 변경하기
+            {isPending ? '변경하는 중이에요' : '비밀번호 변경하기'}
           </button>
         </footer>
       </form>

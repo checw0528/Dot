@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { CircleCheck } from 'lucide-react';
 
 import { ROUTES } from './mypage-routes';
 import { PanelHeader } from './PanelHeader';
+import { PasswordChangedToast } from './PasswordChangedToast';
 
 type AccountPanelProps = {
   email: string;
@@ -11,7 +11,7 @@ type AccountPanelProps = {
 
 export function AccountPanel({ email, isPasswordChanged }: AccountPanelProps) {
   return (
-    <div className="flex flex-col gap-13 text-(length:--fs-body-sub) leading-5.5">
+    <div className="flex min-h-full flex-col gap-13 text-(length:--fs-body-sub) leading-5.5">
       <PanelHeader title="계정 관리" description="로그인 보안, 계정 탈퇴를 관리해요." />
 
       <section className="flex min-h-29.5 flex-wrap items-center justify-between gap-(--space-sm) rounded-lg bg-(--bg-sub) p-(--space-sm)">
@@ -47,15 +47,7 @@ export function AccountPanel({ email, isPasswordChanged }: AccountPanelProps) {
         </Link>
       </section>
 
-      {isPasswordChanged && (
-        <p
-          role="status"
-          className="mx-auto flex h-13.5 w-full max-w-137.5 items-center justify-between rounded-(--radius-sm) bg-(--point-purple-darkest) px-(--space-sm) text-(--text-inverse)"
-        >
-          비밀번호를 변경했어요.
-          <CircleCheck className="size-4" />
-        </p>
-      )}
+      {isPasswordChanged && <PasswordChangedToast />}
     </div>
   );
 }

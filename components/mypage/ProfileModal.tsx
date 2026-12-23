@@ -97,7 +97,7 @@ export function ProfileModal({ profile, activeTab, isPasswordChanged = false }: 
                 onIconSelect={form.handleIconSelect}
               />
             </div>
-            <div hidden={activeTab !== 'account'}>
+            <div hidden={activeTab !== 'account'} className="h-full">
               <AccountPanel email={profile.email} isPasswordChanged={isPasswordChanged} />
             </div>
           </div>
