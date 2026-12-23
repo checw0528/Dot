@@ -8,7 +8,7 @@ export const CATEGORY_ICONS: Partial<Record<CategorySlug, LucideIcon>> = {
   all: LayoutGrid,
   'web-design': PanelsTopLeft,
   it: Laptop,
-  architecture: Building2,
-  'visual-editing': Palette,
-  'motion-graphics': Clapperboard,
+  'architecture-interior': Building2,
+  'visual-editorial': Palette,
+  'video-motion': Clapperboard,
 };
