@@ -2,8 +2,7 @@
 
 import { useState, useTransition } from 'react';
 
-import { useAdminToast } from './AdminToastProvider';
-import { deleteSetting, saveTools } from './category-actions';
+import { checkSettingInUse } from './category-actions';
 import { ConfirmModal } from './ConfirmModal';
 import { DeleteBlockedModal } from './DeleteBlockedModal';
 
@@ -14,6 +13,8 @@ export type DeleteRequest =
 
 type DeleteSettingFlowProps = {
   request: DeleteRequest;
+  onDelete: () => void; // 저장할 때 지울 목록에 넣는다
+  onHide: (tool: Tool) => void;
   onClose: () => void;
 };
 
@@ -24,20 +25,19 @@ const TITLES = {
 };
 
 // 삭제할지 묻고, 쓰는 게시글이 있어서 지울 수 없으면 안내창으로 바꾼다
-export function DeleteSettingFlow({ request, onClose }: DeleteSettingFlowProps) {
+export function DeleteSettingFlow({ request, onDelete, onHide, onClose }: DeleteSettingFlowProps) {
   const [isBlocked, setIsBlocked] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isPending, startTransition] = useTransition();
-  const showToast = useAdminToast();
   const { target, item } = request;
 
   const handleConfirm = () => {
     setErrorMessage('');
     startTransition(async () => {
-      const result = await deleteSetting(target, item.id);
+      const result = await checkSettingInUse(target, item.id);
       if (result.ok) {
+        onDelete();
         onClose();
-        showToast(`${item.name} 항목을 삭제했어요.`);
       } else if ('isInUse' in result) {
         setIsBlocked(true);
       } else {
@@ -48,16 +48,8 @@ export function DeleteSettingFlow({ request, onClose }: DeleteSettingFlowProps) 
 
   const handleHide = () => {
     if (request.target !== 'tool') return;
-    setErrorMessage('');
-    startTransition(async () => {
-      const result = await saveTools([{ ...request.item, isActive: false }]);
-      if (result.ok) {
-        onClose();
-        showToast(`${item.name} 도구의 노출을 중지했어요.`);
-      } else {
-        setErrorMessage(result.message);
-      }
-    });
+    onHide({ ...request.item, isActive: false });
+    onClose();
   };
 
   if (isBlocked) {
@@ -76,7 +68,7 @@ export function DeleteSettingFlow({ request, onClose }: DeleteSettingFlowProps) 
     <ConfirmModal
       text={{
         title: TITLES[target],
-        body: `"${item.name}" 항목이 글쓰기 화면에서 사라지고 되돌릴 수 없어요. 사용 중인 게시글이 있으면 삭제되지 않아요.`,
+        body: `"변경사항 저장"을 누르면 "${item.name}" 항목이 삭제되고 되돌릴 수 없어요. 사용 중인 게시글이 있으면 삭제되지 않아요.`,
         confirmLabel: '삭제',
       }}
       isDanger

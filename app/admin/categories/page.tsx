@@ -2,6 +2,7 @@ import { AdminGate } from '@/components/admin/AdminGate';
 import { AdminLoadError } from '@/components/admin/AdminLoadError';
 import { getCategorySettings } from '@/components/admin/category-queries';
 import { CategoryManager } from '@/components/admin/CategoryManager';
+import { ResetOnHide } from '@/components/mypage/ResetOnHide';
 
 export default function AdminCategoriesPage() {
   return (
@@ -13,5 +14,11 @@ export default function AdminCategoriesPage() {
 
 async function CategorySettings() {
   const settings = await getCategorySettings();
-  return settings ? <CategoryManager {...settings} /> : <AdminLoadError label="카테고리와 도구" />;
+  if (!settings) return <AdminLoadError label="카테고리와 도구" />;
+
+  return (
+    <ResetOnHide>
+      <CategoryManager {...settings} />
+    </ResetOnHide>
+  );
 }

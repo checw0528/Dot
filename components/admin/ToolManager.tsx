@@ -1,59 +1,54 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { Plus } from 'lucide-react';
 
-import { useAdminToast } from './AdminToastProvider';
 import { NewToolForm } from './NewToolForm';
 import { ToolRow } from './ToolRow';
+import { useDragSort } from './useDragSort';
 
-import type { ActionResult } from '@/components/auth/types';
 import type { NamedItem, Tool } from './types';
+import type { SettingChanges } from './useSettingChanges';
 
 type ToolManagerProps = {
-  tools: Tool[];
-  changedTools: Tool[];
+  savedTools: Tool[];
+  changes: SettingChanges<Tool>;
   categories: NamedItem[];
-  onAdd: (name: string, categoryIds: number[]) => Promise<ActionResult>;
-  onChange: (tool: Tool) => void;
   onDelete: (tool: Tool) => void;
 };
 
 const ALL_TAB: NamedItem = { id: 0, name: '전체 공용 도구' };
 
-export function ToolManager({
-  tools,
-  changedTools,
-  categories,
-  onAdd,
-  onChange,
-  onDelete,
-}: ToolManagerProps) {
+export function ToolManager({ savedTools, changes, categories, onDelete }: ToolManagerProps) {
+  const { items: tools, unsavedIds } = changes;
   const [activeTab, setActiveTab] = useState(categories[0] ?? ALL_TAB);
   const [isAdding, setIsAdding] = useState(false);
   const [lastAddedName, setLastAddedName] = useState('');
-  const listRef = useRef<HTMLUListElement>(null);
-  const showToast = useAdminToast();
+
+  // 분야를 바꿔도 저장하기 전에는 원래 탭에 남겨 둔다
+  const getToolsByTab = (tab: NamedItem) =>
+    tools.filter(
+      (tool) =>
+        tab.id === ALL_TAB.id ||
+        (savedTools.find(({ id }) => id === tool.id) ?? tool).categoryIds.includes(tab.id),
+    );
+  const visibleTools = getToolsByTab(activeTab);
+  const { listRef, draggingId, getHandleProps, getRowStyle } = useDragSort<HTMLUListElement>(
+    visibleTools.map(({ id }) => id),
+    (id, toIndex) => changes.move(id, toIndex, visibleTools),
+  );
 
   // 도구를 추가하면 목록 맨 아래의 새 도구가 보이도록 스크롤한다
   useEffect(() => {
     if (lastAddedName) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [lastAddedName]);
+  }, [lastAddedName, listRef]);
 
-  const getToolsByTab = (tab: NamedItem) =>
-    tab.id === ALL_TAB.id ? tools : tools.filter((tool) => tool.categoryIds.includes(tab.id));
-  const visibleTools = getToolsByTab(activeTab);
-
-  const handleAdd = async (name: string, categoryIds: number[]) => {
-    const result = await onAdd(name, categoryIds);
-    if (result.ok) {
-      if (!categoryIds.includes(activeTab.id)) setActiveTab(ALL_TAB);
-      setLastAddedName(name);
-      setIsAdding(false);
-      showToast(`${name} 도구를 추가했어요.`);
-    }
-    return result;
+  const handleAdd = (name: string, categoryIds: number[]) => {
+    changes.add({ name, categoryIds, isActive: true });
+    if (!categoryIds.includes(activeTab.id)) setActiveTab(ALL_TAB);
+    setLastAddedName(name);
+    setIsAdding(false);
   };
 
   return (
@@ -106,10 +101,13 @@ export function ToolManager({
               <ToolRow
                 key={tool.id}
                 order={i + 1}
-                tool={changedTools.find(({ id }) => id === tool.id) ?? tool}
-                isChanged={changedTools.some(({ id }) => id === tool.id)}
+                tool={tool}
+                isUnsaved={unsavedIds.includes(tool.id)}
+                isDragging={draggingId === tool.id}
                 categories={categories}
-                onChange={onChange}
+                handleProps={getHandleProps(tool.id)}
+                style={getRowStyle(tool.id)}
+                onChange={changes.change}
                 onDelete={() => onDelete(tool)}
               />
             ))}

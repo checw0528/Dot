@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
 import { MAX_TOOL_NAME_LENGTH } from './schemas';
 import { ToolFieldChips } from './ToolFieldChips';
 
 import type { KeyboardEvent, SubmitEvent } from 'react';
-import type { ActionResult } from '@/components/auth/types';
 import type { NamedItem } from './types';
 
 type NewToolFormProps = {
@@ -14,7 +13,7 @@ type NewToolFormProps = {
   categories: NamedItem[];
   defaultCategoryIds: number[];
   existingNames: string[];
-  onAdd: (name: string, categoryIds: number[]) => Promise<ActionResult>;
+  onAdd: (name: string, categoryIds: number[]) => void;
   onClose: () => void;
 };
 
@@ -29,7 +28,6 @@ export function NewToolForm({
   const [name, setName] = useState('');
   const [categoryIds, setCategoryIds] = useState(defaultCategoryIds);
   const [errorMessage, setErrorMessage] = useState('');
-  const [isPending, startAdding] = useTransition();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -46,10 +44,7 @@ export function NewToolForm({
       setErrorMessage('소속 분야를 1개 이상 선택해 주세요.');
       return;
     }
-    startAdding(async () => {
-      const result = await onAdd(newName, categoryIds);
-      if (!result.ok) setErrorMessage(result.message);
-    });
+    onAdd(newName, categoryIds);
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -97,10 +92,9 @@ export function NewToolForm({
       <div className="col-span-2 text-right">
         <button
           type="submit"
-          disabled={isPending}
-          className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
+          className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse)"
         >
-          {isPending ? '추가 중' : '추가'}
+          추가
         </button>
       </div>
     </form>

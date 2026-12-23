@@ -4,9 +4,21 @@ import { connection } from 'next/server';
 
 import { requireAdmin } from './require-admin';
 
-import type { NamedItem, Tool } from './types';
+import type { Setting, Tool } from './types';
 
-type CategorySettings = { categories: NamedItem[]; workTypes: NamedItem[]; tools: Tool[] };
+type CategorySettings = { categories: Setting[]; workTypes: Setting[]; tools: Tool[] };
+
+const toSetting = (row: {
+  id: number;
+  name: string;
+  slug: string;
+  sort_order: number;
+}): Setting => ({
+  id: row.id,
+  name: row.name,
+  slug: row.slug,
+  sortOrder: row.sort_order,
+});
 
 export async function getCategorySettings(): Promise<CategorySettings | null> {
   await connection();
@@ -15,8 +27,16 @@ export async function getCategorySettings(): Promise<CategorySettings | null> {
 
   const { supabase } = admin;
   const [categories, workTypes, tools] = await Promise.all([
-    supabase.from('categories').select('id, name').order('sort_order').order('id'),
-    supabase.from('work_types').select('id, name').order('sort_order').order('id'),
+    supabase
+      .from('categories')
+      .select('id, name, slug, sort_order')
+      .order('sort_order')
+      .order('id'),
+    supabase
+      .from('work_types')
+      .select('id, name, slug, sort_order')
+      .order('sort_order')
+      .order('id'),
     supabase
       .from('tools')
       .select('id, name, is_active, sort_order, category_tools(category_id)')
@@ -29,8 +49,8 @@ export async function getCategorySettings(): Promise<CategorySettings | null> {
   }
 
   return {
-    categories: categories.data,
-    workTypes: workTypes.data,
+    categories: categories.data.map(toSetting),
+    workTypes: workTypes.data.map(toSetting),
     tools: tools.data.map((tool) => ({
       id: tool.id,
       name: tool.name,
