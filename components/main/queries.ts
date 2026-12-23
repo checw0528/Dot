@@ -18,6 +18,8 @@ import type {
 // 며칠 남은 일정부터 마감 임박으로 볼지 정한다. 숫자를 키우면 더 일찍 보인다.
 const DEADLINE_WITHIN_DAYS = 7;
 const POSTS_PER_PAGE = 8;
+// 대표 작업물은 최근 30일 안에 게시한 글 중에서 고른다.
+const POPULAR_WITHIN_DAYS = 30;
 
 // 아직 완료하지 않은 내 일정 중 가장 가까운 하나. 없거나 조회에 실패하면 null이고 배너만 숨긴다.
 export async function getNearestDeadline(userId: string): Promise<Deadline | null> {
@@ -61,7 +63,7 @@ export const getCategories = cache(async (): Promise<Category[]> => {
   const supabase = await createClient();
   const [categories, popularCards] = await Promise.all([
     supabase.from('categories').select('slug, name').order('sort_order').order('id'),
-    supabase.rpc('get_category_popular_cards'),
+    supabase.rpc('get_category_popular_cards', { p_days: POPULAR_WITHIN_DAYS }),
   ]);
   if (categories.error) {
     throw new Error('카테고리를 불러오지 못했습니다.', { cause: categories.error });
@@ -123,7 +125,7 @@ export async function getCategoryPosts(
       p_page_size: POSTS_PER_PAGE,
     })
     .select(
-      `id, title, category_slug, resolved_thumbnail_image_id, is_liked, like_count,
+      `id, title, category_slug, resolved_thumbnail_image_id, is_liked, like_count, view_count,
        author_nickname, work_type_name, total_count`,
     );
   if (error) throw new Error('게시글 목록을 불러오지 못했습니다.', { cause: error });
@@ -139,6 +141,7 @@ export async function getCategoryPosts(
       imageId: post.resolved_thumbnail_image_id,
       isLiked: post.is_liked,
       likeCount: post.like_count,
+      viewCount: post.view_count,
       authorName: post.author_nickname,
       workType: post.work_type_name,
       toolNames: toolNames.get(post.id) ?? [],

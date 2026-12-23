@@ -31,7 +31,7 @@ type CategoryPostsModalProps = {
 };
 
 const ARROW_CLASS =
-  'hidden size-8 shrink-0 place-items-center rounded-full border border-(--border-default) bg-(--bg-default) lg:grid';
+  'size-8 shrink-0 place-items-center rounded-full border border-(--border-default) bg-(--bg-default)';
 
 export function CategoryPostsModal({
   category,
@@ -69,6 +69,20 @@ export function CategoryPostsModal({
   const getHref = (changes: Partial<CategoryQuery>) =>
     getCategoryHref(category.slug, { ...query, isSearchOpen: false, ...changes });
 
+  // 옆 카테고리로 넘어간다. 끝에서 넘기면 반대쪽 끝으로 이어지고, 정렬은 유지한다.
+  const categoryIndex = categories.findIndex(({ slug }) => slug === category.slug);
+  const getMovedCategory = (amount: number) =>
+    categories[(categoryIndex + amount + categories.length) % categories.length];
+  const previousCategory = getMovedCategory(-1);
+  const nextCategory = getMovedCategory(1);
+  const previousHref = getCategoryHref(previousCategory.slug, { sort: query.sort });
+  const nextHref = getCategoryHref(nextCategory.slug, { sort: query.sort });
+
+  const conditions = [
+    query.keyword && `'${query.keyword}'`,
+    ...tools.filter(({ id }) => query.toolIds.includes(id)).map(({ name }) => name),
+  ].filter(Boolean);
+
   const handleClose = () => router.push(ROUTES.feed);
   // Esc로 닫았을 때만 메인으로 간다. 다른 화면으로 떠나며 닫힌 경우는 건너뛴다.
   const handleDialogClose = () => {
@@ -95,29 +109,59 @@ export function CategoryPostsModal({
         onSearchOpen={handleSearchOpen}
       />
 
-      <div className="mt-(--space-xs) flex justify-end lg:-mt-1 lg:pr-17">
-        <SortMenu
-          sort={query.sort}
-          isOpen={openPanel === 'sort'}
-          onToggle={handleSortToggle}
-          onSelect={handlePanelClose}
-          getHref={(sort) => getHref({ sort, page: 1 })}
-        />
+      <div className="mt-(--space-xs) flex flex-wrap items-center gap-(--space-xs) lg:-mt-1 lg:pr-17 lg:pl-13">
+        <div className="flex gap-1 lg:hidden">
+          <Link
+            href={previousHref}
+            aria-label={`이전 카테고리 ${previousCategory.name}`}
+            className={`grid ${ARROW_CLASS}`}
+          >
+            <ChevronLeft className="size-3.5" aria-hidden />
+          </Link>
+          <Link
+            href={nextHref}
+            aria-label={`다음 카테고리 ${nextCategory.name}`}
+            className={`grid ${ARROW_CLASS}`}
+          >
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
+        {isFiltered && (
+          <p className="type-caption flex min-w-0 flex-wrap items-center gap-x-(--space-xs) text-(--text-sub)">
+            <span className="wrap-anywhere">
+              {conditions.length > 0 && `${conditions.join(' · ')} · `}
+              {totalCount.toLocaleString('ko-KR')}건
+            </span>
+            <Link
+              href={getCategoryHref('all', { keyword: query.keyword, sort: query.sort })}
+              className="text-(--point-purple-dark) underline"
+            >
+              필터 초기화
+            </Link>
+          </p>
+        )}
+        <div className="ml-auto">
+          <SortMenu
+            sort={query.sort}
+            isOpen={openPanel === 'sort'}
+            onToggle={handleSortToggle}
+            onSelect={handlePanelClose}
+            getHref={(sort) => getHref({ sort, page: 1 })}
+          />
+        </div>
       </div>
 
       <section
         aria-label={`${category.name} 포트폴리오 목록`}
         className="mt-1.5 flex min-h-120 items-center"
       >
-        {query.page > 1 && (
-          <Link
-            href={getHref({ page: query.page - 1 })}
-            aria-label="이전 목록"
-            className={`mr-5 ${ARROW_CLASS}`}
-          >
-            <ChevronLeft className="size-3.5" aria-hidden />
-          </Link>
-        )}
+        <Link
+          href={previousHref}
+          aria-label={`이전 카테고리 ${previousCategory.name}`}
+          className={`mr-5 hidden lg:grid ${ARROW_CLASS}`}
+        >
+          <ChevronLeft className="size-3.5" aria-hidden />
+        </Link>
         {posts.length > 0 ? (
           <ul className="grid flex-1 grid-cols-2 gap-(--space-sm) self-start lg:grid-cols-4">
             {posts.map((post) => (
@@ -131,15 +175,13 @@ export function CategoryPostsModal({
             {isFiltered ? '일치하는 포트폴리오가 없어요.' : '아직 등록된 포트폴리오가 없어요.'}
           </p>
         )}
-        {query.page < totalPages && (
-          <Link
-            href={getHref({ page: query.page + 1 })}
-            aria-label="다음 목록"
-            className={`ml-5 ${ARROW_CLASS}`}
-          >
-            <ChevronRight className="size-3.5" aria-hidden />
-          </Link>
-        )}
+        <Link
+          href={nextHref}
+          aria-label={`다음 카테고리 ${nextCategory.name}`}
+          className={`ml-5 hidden lg:grid ${ARROW_CLASS}`}
+        >
+          <ChevronRight className="size-3.5" aria-hidden />
+        </Link>
       </section>
 
       {posts.length > 0 && (

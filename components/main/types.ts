@@ -27,6 +27,7 @@ export type CategoryPost = {
   imageId: string | null;
   isLiked: boolean;
   likeCount: number;
+  viewCount: number;
   authorName: string;
   workType: string;
   toolNames: string[];

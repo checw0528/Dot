@@ -5,7 +5,7 @@ import { formatDots } from './growth-dates';
 import { getGrowthHref } from './growth-query';
 import { formatChange } from './growth-stats';
 import { GrowthBadge } from './GrowthBadge';
-import { PeriodStatsPanel } from './PeriodStatsPanel';
+import { StatsSlider } from './StatsSlider';
 
 import type { GrowthQuery } from './growth-query';
 import type { Comparison } from './types';
@@ -101,11 +101,6 @@ function getMonthRange({ before, after }: Comparison) {
 
 function ComparisonStats({ comparison }: { comparison: Comparison }) {
   const { before, after, changeSummary } = comparison;
-  // Before와 After 막대를 같은 눈금으로 비교할 수 있게 최댓값을 함께 쓴다.
-  const maxCount = Math.max(
-    1,
-    ...[...before.monthlyCounts, ...after.monthlyCounts].map(({ count }) => count),
-  );
 
   return (
     <>
@@ -118,16 +113,12 @@ function ComparisonStats({ comparison }: { comparison: Comparison }) {
         <GrowthBadge tone="outline">설정 기간 기준</GrowthBadge>
       </div>
 
-      <div className="mt-(--space-sm) grid gap-(--space-md) lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-(--text-sub)">
-        <PeriodStatsPanel label="BEFORE" stats={before} maxCount={maxCount} badge="기준 시점" />
-        <PeriodStatsPanel
-          label="AFTER"
-          stats={after}
-          maxCount={maxCount}
-          badge={`성장 지표 (${formatChange(after.totalCount - before.totalCount)}건)`}
-          isHighlighted
-        />
-      </div>
+      <StatsSlider
+        key={comparison.id}
+        before={before}
+        after={after}
+        growthLabel={`성장 지표 (${formatChange(after.totalCount - before.totalCount)}건)`}
+      />
 
       <p className="mt-(--space-md) rounded-(--radius-sm) bg-(--bg-sub) px-(--space-xs) py-1.5 text-(length:--fs-body-sub) leading-5.5 font-medium tracking-tight wrap-break-word whitespace-pre-line">
         변화 요약: {changeSummary || '아직 입력한 내용이 없어요.'}

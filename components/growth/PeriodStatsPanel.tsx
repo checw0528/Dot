@@ -11,6 +11,7 @@ type PeriodStatsPanelProps = {
   maxCount: number;
   badge: string;
   isHighlighted?: boolean;
+  isDimmed?: boolean;
 };
 
 export function PeriodStatsPanel({
@@ -19,9 +20,13 @@ export function PeriodStatsPanel({
   maxCount,
   badge,
   isHighlighted = false,
+  isDimmed = false,
 }: PeriodStatsPanelProps) {
   return (
-    <div className="flex flex-col px-(--space-xs) lg:min-h-55 lg:first:pr-1 lg:last:pl-(--space-md)">
+    <div
+      data-dimmed={isDimmed || undefined}
+      className="flex flex-col px-(--space-xs) lg:min-h-55 lg:first:pr-1 lg:last:pl-(--space-md) *:transition-opacity *:duration-300 data-dimmed:*:opacity-35"
+    >
       <div className="flex items-center justify-between">
         <h3 className="type-caption">
           {label} · {formatRange(stats)}

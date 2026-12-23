@@ -39,6 +39,9 @@ export function CategoryPostCard({ post, isLoggedIn }: CategoryPostCardProps) {
             {post.title}
           </Link>
         </h3>
+        <span className="type-caption ml-auto shrink-0 text-(--text-sub)">
+          조회 {post.viewCount.toLocaleString('ko-KR')}
+        </span>
         <LikeButton
           postId={post.id}
           isLiked={post.isLiked}

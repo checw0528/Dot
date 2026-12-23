@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { MainFeedFallback } from '@/components/main/MainFeedFallback';
 import { MainFeedSection } from '@/components/main/MainFeedSection';
+
+export const metadata: Metadata = {
+  title: '메인 피드',
+  description: '다양한 분야의 포트폴리오를 카테고리별로 탐색해 보세요.',
+};
 
 type FeedPageProps = {
   searchParams: Promise<{ preview?: string | string[] }>;
@@ -8,7 +15,7 @@ type FeedPageProps = {
 
 export default function FeedPage({ searchParams }: FeedPageProps) {
   return (
-    <Suspense>
+    <Suspense fallback={<MainFeedFallback />}>
       <FeedContent searchParams={searchParams} />
     </Suspense>
   );
