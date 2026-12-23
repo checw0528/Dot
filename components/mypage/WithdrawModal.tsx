@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Check, TriangleAlert, X } from 'lucide-react';
 import { z } from 'zod';
 
-import { logout } from '@/components/auth/actions';
 import { FieldError } from '@/components/auth/FieldError';
 
 import { Modal } from './Modal';
@@ -16,31 +15,44 @@ import type { SubmitEvent } from 'react';
 const ACCOUNT_HREF = `${ROUTES.profile}?tab=account`;
 
 const WITHDRAW_FAILED = '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.';
+const RESULT_UNKNOWN = '탈퇴됐는지 확인하지 못했어요. 새로고침해서 로그인 상태를 확인해 주세요.';
 
-const responseSchema = z.object({ ok: z.boolean(), message: z.string().optional() });
+const responseSchema = z.object({
+  ok: z.boolean(),
+  message: z.string().optional(),
+  fieldErrors: z.object({ password: z.array(z.string()).optional() }).optional(),
+});
+
+type WithdrawError = { password?: string; form?: string };
 
 export function WithdrawModal() {
   const [isAgreed, setIsAgreed] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<WithdrawError>({});
   const [isPending, startWithdrawing] = useTransition();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const password = new FormData(event.currentTarget).get('password');
     if (!password) {
-      setError('비밀번호를 입력해 주세요.');
+      setError({ password: '비밀번호를 입력해 주세요.' });
       return;
     }
 
     startWithdrawing(async () => {
-      const errorMessage = await requestWithdraw(String(password));
-      setError(errorMessage);
-      if (!errorMessage) await logout(); // 남아 있는 로그인 정보를 지우고 로그인 화면으로 간다
+      const nextError = await requestWithdraw(String(password));
+      setError(nextError ?? {});
+      // 로그인 정보는 API가 이미 지웠다. 화면에 남은 내 정보까지 없애려고 페이지를 새로 연다
+      if (!nextError) window.location.assign(ROUTES.withdrawn);
     });
   };
 
   return (
-    <Modal label="회원 탈퇴" closeHref={ACCOUNT_HREF} className="max-w-148 rounded-(--radius-md)">
+    <Modal
+      label="회원 탈퇴"
+      closeHref={ACCOUNT_HREF}
+      isLocked={isPending}
+      className="max-w-148 rounded-(--radius-md)"
+    >
       <form
         method="post"
         noValidate
@@ -52,7 +64,13 @@ export function WithdrawModal() {
             <TriangleAlert className="size-5.5 text-(--point-error)" />
             정말 탈퇴하시겠어요?
           </h2>
-          <Link href={ACCOUNT_HREF} scroll={false} aria-label="창 닫기" className="p-(--space-xs)">
+          <Link
+            href={ACCOUNT_HREF}
+            scroll={false}
+            aria-label="창 닫기"
+            aria-disabled={isPending}
+            className="p-(--space-xs) aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          >
             <X className="size-4 text-(--text-sub)" />
           </Link>
         </header>
@@ -78,12 +96,12 @@ export function WithdrawModal() {
               name="password"
               autoComplete="current-password"
               placeholder="비밀번호를 입력해 주세요"
-              onChange={() => setError('')}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'withdraw-error' : undefined}
+              onChange={() => setError({})}
+              aria-invalid={error.password ? true : undefined}
+              aria-describedby={error.password ? 'withdraw-password-error' : undefined}
               className="input aria-invalid:bg-(--point-error-bg)!"
             />
-            <FieldError id="withdraw-error" message={error} />
+            <FieldError id="withdraw-password-error" message={error.password} />
           </label>
 
           <label className="flex cursor-pointer items-start gap-(--space-xs) leading-5.5">
@@ -105,11 +123,15 @@ export function WithdrawModal() {
           </label>
         </div>
 
+        <div className="pb-(--space-xs) sm:px-3.5">
+          <FieldError id="withdraw-form-error" message={error.form} />
+        </div>
         <footer className="flex justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-sm) leading-5 font-medium sm:pr-3.5">
           <Link
             href={ACCOUNT_HREF}
             scroll={false}
-            className="flex h-9.5 items-center rounded-lg border border-(--border-default) px-(--space-md)"
+            aria-disabled={isPending}
+            className="flex h-9.5 items-center rounded-lg border border-(--border-default) px-(--space-md) aria-disabled:pointer-events-none aria-disabled:opacity-60"
           >
             취소
           </Link>
@@ -126,8 +148,8 @@ export function WithdrawModal() {
   );
 }
 
-// 성공하면 빈 글자, 실패하면 보여줄 안내 문구를 돌려준다
-async function requestWithdraw(password: string) {
+// 성공하면 null, 실패하면 어디에 어떤 안내를 보여줄지 돌려준다
+async function requestWithdraw(password: string): Promise<WithdrawError | null> {
   try {
     const response = await fetch(ROUTES.withdrawApi, {
       method: 'POST',
@@ -135,10 +157,15 @@ async function requestWithdraw(password: string) {
       body: JSON.stringify({ password, agreed: true }),
     });
     const parsed = responseSchema.safeParse(await response.json());
-    if (parsed.success && parsed.data.ok) return '';
-    return parsed.data?.message ?? WITHDRAW_FAILED;
+    if (!parsed.success) return { form: WITHDRAW_FAILED };
+    if (parsed.data.ok) return null;
+
+    const passwordError = parsed.data.fieldErrors?.password?.[0];
+    if (passwordError) return { password: passwordError };
+    return { form: parsed.data.message ?? WITHDRAW_FAILED };
   } catch (error) {
+    // 응답을 못 받았을 뿐 서버에서는 처리됐을 수도 있다
     console.error('[requestWithdraw]', error);
-    return WITHDRAW_FAILED;
+    return { form: RESULT_UNKNOWN };
   }
 }
