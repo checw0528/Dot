@@ -17,13 +17,13 @@ type PostPageProps = PageProps<'/posts/[postId]'>;
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const postId = parsePostId((await params).postId);
   const post = postId ? await getPostDetail(postId) : null;
-  if (!post?.isPublic) return { title: '게시글 | Dot', robots: { index: false } };
+  if (!post?.isPublic) return { title: '게시글', robots: { index: false } };
 
   const title = post.title ?? '게시글';
   const description = post.content_text?.replace(/\s+/g, ' ').slice(0, 150) || undefined;
   const imageId = post.thumbnail_image_id ?? post.imageIds[0];
   return {
-    title: `${title} | Dot`,
+    title,
     description,
     openGraph: {
       type: 'article',

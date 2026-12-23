@@ -17,9 +17,9 @@ type PortfolioPageProps = PageProps<'/users/[nickname]/portfolio'>;
 
 export async function generateMetadata({ params }: PortfolioPageProps): Promise<Metadata> {
   const owner = await getBlogOwner((await params).nickname);
-  if (!owner) return { title: '존재하지 않는 페이지 | Dot' };
+  if (!owner) return { title: '존재하지 않는 페이지' };
   return {
-    title: `${owner.nickname}의 포트폴리오 | Dot`,
+    title: `${owner.nickname}의 포트폴리오`,
     description: `${owner.nickname}의 작업물을 작업 유형별로 볼 수 있어요.`,
   };
 }

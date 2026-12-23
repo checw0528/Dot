@@ -13,9 +13,9 @@ type BlogPageProps = PageProps<'/users/[nickname]'>;
 
 export async function generateMetadata({ params }: BlogPageProps): Promise<Metadata> {
   const owner = await getBlogOwner((await params).nickname);
-  if (!owner) return { title: '존재하지 않는 페이지 | Dot' };
+  if (!owner) return { title: '존재하지 않는 페이지' };
   return {
-    title: `${owner.nickname}의 블로그 | Dot`,
+    title: `${owner.nickname}의 블로그`,
     description: `${owner.nickname}의 소개와 대표 작업물을 볼 수 있어요.`,
   };
 }

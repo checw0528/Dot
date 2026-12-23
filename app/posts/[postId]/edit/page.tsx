@@ -8,7 +8,7 @@ import { PostEditorPage } from '@/components/post/PostEditorPage';
 import { getEditablePost, getPostFormOptions, parsePostId } from '@/components/post/queries';
 import { ROUTES } from '@/lib/routes';
 
-export const metadata: Metadata = { title: '포트폴리오 수정 | Dot' };
+export const metadata: Metadata = { title: '포트폴리오 수정' };
 
 export default function EditPostPage({ params }: PageProps<'/posts/[postId]/edit'>) {
   return (
