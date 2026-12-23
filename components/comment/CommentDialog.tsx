@@ -78,6 +78,7 @@ export type CommentPost = {
   title: string;
   authorName: string;
   imageId: string | null;
+  isPublic: boolean;
   isLiked: boolean;
   likeCount: number;
   commentCount: number;
@@ -143,7 +144,7 @@ export function CommentDialog({ post, comments, isLoggedIn, onClose }: CommentDi
               alt=""
               fill
               sizes="480px"
-              unoptimized
+              unoptimized={!post.isPublic}
               className="object-contain"
             />
           ) : (

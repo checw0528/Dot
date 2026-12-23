@@ -147,6 +147,7 @@ export function PostDetail({ post, recentPosts, comments, isLiked, isLoggedIn }:
             postId={post.id}
             title={post.title ?? ''}
             imageIds={post.imageIds}
+            isPublic={post.isPublic}
             canPin={post.canManage && post.isPublic}
             isPinned={post.pinned_at !== null}
           />
@@ -164,6 +165,7 @@ export function PostDetail({ post, recentPosts, comments, isLiked, isLoggedIn }:
                   title: post.title ?? '제목 없음',
                   authorName: profile?.nickname ?? '탈퇴한 사용자',
                   imageId: post.imageIds[0] ?? null,
+                  isPublic: post.isPublic,
                   isLiked,
                   likeCount: post.like_count,
                   commentCount: post.comment_count,

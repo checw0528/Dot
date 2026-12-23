@@ -142,7 +142,6 @@ export function ProfileCard({ profile, isMe, onClose }: ProfileCardProps) {
               {post.imageId ? (
                 <Image
                   src={ROUTES.image(post.imageId)}
-                  unoptimized
                   alt=""
                   fill
                   sizes="270px"

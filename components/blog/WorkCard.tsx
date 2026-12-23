@@ -27,7 +27,7 @@ export function WorkCard({ work, canManage, hasPin }: WorkCardProps) {
           alt=""
           fill
           sizes="(max-width: 850px) 100vw, 400px"
-          unoptimized
+          unoptimized={work.isPrivate}
         />
       )}
       <div className="dtb-hov dtb-shade">

@@ -13,6 +13,7 @@ type PostImageCarouselProps = {
   postId: number;
   title: string;
   imageIds: string[];
+  isPublic: boolean;
   canPin: boolean;
   isPinned: boolean;
 };
@@ -21,6 +22,7 @@ export function PostImageCarousel({
   postId,
   title,
   imageIds,
+  isPublic,
   canPin,
   isPinned,
 }: PostImageCarouselProps) {
@@ -34,7 +36,7 @@ export function PostImageCarousel({
   return (
     <div className="pd-image">
       {imageId ? (
-        // 비공개로 바꾸면 바로 막히도록, 최적화 캐시를 거치지 않고 매번 권한을 확인하는 주소로 불러옵니다.
+        // 최적화 요청에는 로그인 정보가 실리지 않아, 비공개·임시저장 글은 원본 주소로 불러옵니다.
         <Image
           key={imageId}
           src={ROUTES.image(imageId)}
@@ -42,7 +44,7 @@ export function PostImageCarousel({
           fill
           sizes="(max-width: 680px) 100vw, 680px"
           loading="eager"
-          unoptimized
+          unoptimized={!isPublic}
           className="object-contain"
         />
       ) : (

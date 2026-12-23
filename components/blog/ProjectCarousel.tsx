@@ -103,14 +103,7 @@ export function ProjectCarousel({ works }: { works: Work[] }) {
             }}
           >
             {work.imageId ? (
-              <Image
-                src={ROUTES.image(work.imageId)}
-                alt=""
-                fill
-                sizes="288px"
-                unoptimized
-                draggable={false}
-              />
+              <Image src={ROUTES.image(work.imageId)} alt="" fill sizes="288px" draggable={false} />
             ) : (
               <AppWindow />
             )}
