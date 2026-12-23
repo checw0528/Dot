@@ -153,9 +153,17 @@
 .header__search {
   width: 346px;
   margin-left: auto;
-  margin-right: 58px;
+  margin-right: min(78px, 5.42vw);
 }
 .header--admin .header__actions { gap: 13px; }
+/* 화면이 좁아지면 메뉴·버튼 글자가 줄바꿈되지 않고 검색창이 줄어든다 */
+@media (min-width: 1024px) {
+  .header--admin .header__logo { min-width: 74px; }
+  .header--admin .header__nav { margin-right: var(--space-sm); }
+  .header--admin .header__search { min-width: 0; }
+  .header--admin .header__nav,
+  .header--admin .header__actions { flex-shrink: 0; white-space: nowrap; }
+}
 .header__admin-button {
   display: inline-flex;
   align-items: center;
