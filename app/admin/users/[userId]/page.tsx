@@ -22,5 +22,5 @@ async function UserGrowthById({ params }: AdminUserPageProps) {
   const userName = userIdSchema.safeParse(userId).success ? await getAdminUserName(userId) : null;
   if (!userName) notFound();
 
-  return <UserGrowth userName={userName} />;
+  return <UserGrowth userId={userId} userName={userName} />;
 }

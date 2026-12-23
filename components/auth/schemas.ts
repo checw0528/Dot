@@ -14,6 +14,10 @@ export const nicknameSchema = z
   .trim()
   .regex(/^[^/?#]{2,16}$/, { error: NICKNAME_ERROR });
 
+const newPasswordSchema = z.string().regex(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/, {
+  error: '비밀번호는 영문과 숫자를 포함해 8자 이상이어야 해요.',
+});
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, { error: '비밀번호를 입력해 주세요.' }),
@@ -25,9 +29,7 @@ export const signupSchema = z
   .object({
     email: emailSchema,
     nickname: nicknameSchema,
-    password: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/, {
-      error: '비밀번호는 영문과 숫자를 포함해 8자 이상이어야 해요.',
-    }),
+    password: newPasswordSchema,
     passwordConfirm: z.string().min(1, { error: '비밀번호를 한 번 더 입력해 주세요.' }),
     terms: z.literal('on', {
       error: '이용약관 및 개인정보처리방침에 동의해야 가입할 수 있어요.',
@@ -40,3 +42,20 @@ export const signupSchema = z
   });
 
 export type SignupInput = z.infer<typeof signupSchema>;
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    password: newPasswordSchema,
+    passwordConfirm: z.string().min(1, { error: '새 비밀번호를 한 번 더 입력해 주세요.' }),
+  })
+  .refine((input) => input.password === input.passwordConfirm, {
+    path: ['passwordConfirm'],
+    error: '비밀번호가 일치하지 않아요.',
+    when: () => true, // 다른 칸에 오류가 있어도 비밀번호 일치 여부를 함께 검사
+  });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

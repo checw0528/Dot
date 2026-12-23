@@ -65,19 +65,30 @@ export type Tool = NamedItem & {
 
 export type DeleteTarget = 'category' | 'workType' | 'tool';
 
+// 회원의 발행된 게시글. date는 한국 날짜 (YYYY-MM-DD)
+export type GrowthPost = {
+  id: number;
+  title: string;
+  date: string;
+  workType: string;
+  category: string;
+  isPublic: boolean;
+};
+
 export type GrowthSnapshotData = {
   label: string;
   badge: string;
   monthlyCounts: { month: string; count: number }[];
   shares: { label: string; percent: number }[];
-  shareCaption: string;
 };
 
-export type Milestone = {
-  id: string;
-  date: string;
-  tag: string;
-  title: string;
-  description: string;
-  tooltip: string;
+export type GrowthComparison = {
+  id: number;
+  name: string;
+  period: string;
+  before: GrowthSnapshotData;
+  after: GrowthSnapshotData;
+  summary: string;
 };
+
+export type UserGrowthData = { posts: GrowthPost[]; comparisons: GrowthComparison[] };

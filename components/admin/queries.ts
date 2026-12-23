@@ -2,6 +2,9 @@ import 'server-only';
 
 import { connection } from 'next/server';
 
+import { getSchedulesByUser } from '@/components/schedule/queries';
+
+import { toGrowthComparison } from './growth';
 import { toAdminPost, toAuthorName, toUserRole } from './mappers';
 import { formatKoreanDate } from './format';
 import { requireAdmin } from './require-admin';
@@ -16,6 +19,7 @@ import type {
   PagedList,
   SearchResult,
   SearchType,
+  UserGrowthData,
   UserStatus,
 } from './types';
 
@@ -221,4 +225,51 @@ export async function getAdminUserName(userId: string) {
     .maybeSingle();
   if (error) console.error('[getAdminUserName]', error);
   return data?.nickname ?? null;
+}
+
+export async function getUserSchedules(userId: string) {
+  await connection();
+  const admin = await requireAdmin();
+  return admin && getSchedulesByUser(admin.supabase, userId);
+}
+
+// 임시저장을 뺀 게시글과, 그 글로 계산한 Before & After 비교
+export async function getUserGrowth(userId: string): Promise<UserGrowthData | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const [posts, comparisons] = await Promise.all([
+    admin.supabase
+      .from('posts')
+      .select('id, title, visibility, published_at, created_at, categories(name), work_types(name)')
+      .eq('author_id', userId)
+      .eq('status', 'published'),
+    admin.supabase
+      .from('comparisons')
+      .select('id, before_start_date, before_end_date, after_start_date, after_end_date, summary')
+      .eq('user_id', userId)
+      .order('created_at')
+      .order('id'),
+  ]);
+  if (posts.error || comparisons.error) {
+    console.error('[getUserGrowth]', posts.error ?? comparisons.error);
+    return null;
+  }
+
+  const growthPosts = posts.data
+    .map((post) => ({
+      id: post.id,
+      title: post.title || '제목 없음',
+      date: formatKoreanDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
+      workType: post.work_types?.name ?? '미분류',
+      category: post.categories?.name ?? '미분류',
+      isPublic: post.visibility === 'public',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+
+  return {
+    posts: growthPosts,
+    comparisons: comparisons.data.map((row, i) => toGrowthComparison(row, i, growthPosts)),
+  };
 }
