@@ -17,6 +17,15 @@ export type Profile = {
 // 목록의 한 페이지. page는 실제로 보여주는 페이지 번호다
 export type PagedItems<T> = { items: T[]; page: number; pageCount: number };
 
+export type MyPost = {
+  id: string;
+  title: string;
+  workTypeName: string;
+  imageId: string | null;
+  isPrivate: boolean;
+  publishedAt: string;
+};
+
 export type LikedPost = { id: string; authorNickname: string | null };
 
 export type MyComment = { id: string; content: string; postTitle: string; createdAt: string };

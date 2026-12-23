@@ -1,6 +1,8 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
+import { MonthlyPostCount } from './MonthlyPostCount';
 import { ROUTES } from './mypage-routes';
 
 export function GrowthCard() {
@@ -8,9 +10,9 @@ export function GrowthCard() {
     <section className="flex flex-col gap-(--space-sm) rounded-lg bg-(--bg-strong) p-(--space-md) text-(--text-inverse)">
       <header className="flex items-center justify-between">
         <h2 className="text-(length:--fs-h3) leading-7 font-medium">성장 기록</h2>
-        <p className="text-(length:--fs-caption) leading-4 font-medium text-(--point-purple)">
-          이번 달 +4건
-        </p>
+        <Suspense>
+          <MonthlyPostCount />
+        </Suspense>
       </header>
       <p className="text-(length:--fs-body-sub) leading-5.5 text-(--bg-sub)">
         월별 작업량, 분야별 비중을 한눈에 확인
