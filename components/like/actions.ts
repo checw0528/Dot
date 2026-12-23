@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+import { isPublicPost } from '@/components/post/queries';
 import type { ActionResult } from '@/components/post/types';
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -24,6 +25,9 @@ export async function setLike(postId: number, isLiked: boolean): Promise<ActionR
     : await supabase.from('likes').delete().eq('post_id', postId).eq('user_id', user.id);
   if (error && error.code !== DUPLICATE_KEY) {
     console.error('[setLike]', error);
+    if (isLiked && !(await isPublicPost(postId))) {
+      return { ok: false, message: '공개된 게시글에만 좋아요를 누를 수 있어요.' };
+    }
     return { ok: false, message: '좋아요를 바꾸지 못했어요. 다시 시도해 주세요.' };
   }
   revalidatePath('/', 'layout');

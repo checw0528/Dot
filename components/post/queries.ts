@@ -96,17 +96,35 @@ export async function getEditablePost(postId: number): Promise<EditablePost | nu
 // RLS로는 둘을 구분할 수 없어 서버 전용 클라이언트로 있는지만 확인하고, 글 내용은 읽지 않습니다.
 export const hasPost = cache(async (postId: number) => {
   await io();
-  const { data, error } = await createAdminClient()
-    .from('posts')
-    .select('id')
-    .eq('id', postId)
-    .maybeSingle();
-  if (error) {
+  try {
+    // 서버 전용 키가 없는 환경에서는 createAdminClient()가 오류를 던집니다.
+    const { data, error } = await createAdminClient()
+      .from('posts')
+      .select('id')
+      .eq('id', postId)
+      .maybeSingle();
+    if (error) throw error;
+    return data !== null;
+  } catch (error) {
     console.error('[hasPost]', error);
     return true; // 확인하지 못하면 권한 없음으로 안내합니다.
   }
-  return data !== null;
 });
+
+// 댓글·좋아요는 DB가 공개 글에만 허용합니다. 등록에 실패했을 때 이유를 알려 주려고 씁니다.
+export async function isPublicPost(postId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('posts')
+    .select('status, visibility')
+    .eq('id', postId)
+    .maybeSingle();
+  if (error) {
+    console.error('[isPublicPost]', error);
+    return true; // 확인하지 못하면 일반 실패 문구로 안내합니다.
+  }
+  return data?.status === 'published' && data.visibility === 'public';
+}
 
 // generateMetadata와 화면이 함께 써도 한 번만 조회합니다. 볼 수 없는 글은 RLS가 막아 null입니다.
 export const getPostDetail = cache(async (postId: number) => {

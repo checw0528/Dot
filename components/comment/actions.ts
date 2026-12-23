@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+import { isPublicPost } from '@/components/post/queries';
 import type { ActionResult } from '@/components/post/types';
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -50,6 +51,9 @@ export async function createComment(
     .insert({ post_id: postId, author_id: user.id, parent_id: parentId, content: content.trim() });
   if (error) {
     console.error('[createComment]', error);
+    if (!(await isPublicPost(postId))) {
+      return { ok: false, message: '공개된 게시글에만 댓글을 달 수 있어요.' };
+    }
     return { ok: false, message: '댓글을 등록하지 못했어요. 다시 시도해 주세요.' };
   }
   revalidateComments();
