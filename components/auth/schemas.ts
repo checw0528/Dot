@@ -9,10 +9,11 @@ const emailSchema = z
   .min(1, { error: '이메일을 입력해 주세요.' })
   .pipe(z.email({ error: '올바른 이메일 형식이 아니에요.' }));
 
+// '..'은 /users/.. 주소가 다른 화면으로 풀려서 막는다 ('.'은 2자 미만이라 이미 막힌다)
 export const nicknameSchema = z
   .string()
   .trim()
-  .regex(/^[^/?#]{2,16}$/, { error: NICKNAME_ERROR });
+  .regex(/^(?!\.\.$)[^/?#]{2,16}$/, { error: NICKNAME_ERROR });
 
 const newPasswordSchema = z.string().regex(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/, {
   error: '비밀번호는 영문과 숫자를 포함해 8자 이상이어야 해요.',

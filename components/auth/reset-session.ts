@@ -8,6 +8,8 @@ import type { Database } from '@/types/database.types';
 type ResetSession = { status: 'ready'; email: string } | { status: 'none' | 'password-login' };
 
 // 재설정 메일의 링크로 들어온 사람인지 확인한다.
+// 메일 링크(PKCE code)로 만든 세션에만 'recovery'가 붙는다. 메일 템플릿을 token_hash 방식으로 바꾸면
+// 'otp'로 기록되어 통과하지 못하므로, 템플릿을 바꿀 때는 이 검사도 함께 고친다.
 // 비밀번호로 로그인한 사람은 현재 비밀번호를 확인하는 /mypage/password에서 바꿔야 한다
 export async function getResetSession(supabase: SupabaseClient<Database>): Promise<ResetSession> {
   const user = await getCurrentUser(supabase);
@@ -22,7 +24,6 @@ export async function getResetSession(supabase: SupabaseClient<Database>): Promi
     return { status: 'none' };
   }
 
-  return methods.includes('password')
-    ? { status: 'password-login' }
-    : { status: 'ready', email: user.email };
+  if (methods.includes('recovery')) return { status: 'ready', email: user.email };
+  return { status: methods.includes('password') ? 'password-login' : 'none' };
 }
