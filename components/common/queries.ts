@@ -3,6 +3,7 @@ import 'server-only';
 import { connection } from 'next/server';
 
 import { getCurrentUser } from '@/components/auth/get-current-user';
+import { getNotificationSummary } from '@/components/notification/queries';
 import { createClient } from '@/lib/supabase/server';
 
 import { getProfileAssetUrl } from './profile-asset';
@@ -16,17 +17,23 @@ export async function getViewer(): Promise<Viewer> {
   const user = await getCurrentUser(supabase);
   if (!user) return { role: 'guest' };
 
-  const { data: profile, error } = await supabase
-    .from('profiles')
-    .select('nickname, role, avatar_path')
-    .eq('auth_user_id', user.id)
-    .maybeSingle();
+  const [profileRes, notificationSummary] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('nickname, role, avatar_path')
+      .eq('auth_user_id', user.id)
+      .maybeSingle(),
+    getNotificationSummary(supabase, user.id),
+  ]);
+  const { data: profile, error } = profileRes;
   if (error || !profile) console.error('[getViewer] 프로필을 찾지 못함', error);
 
   return {
     role: profile?.role === 'admin' ? 'admin' : 'user',
     nickname: profile?.nickname ?? '회원',
     avatarUrl: getProfileAssetUrl(supabase, profile?.avatar_path ?? null),
-    hasNewNotification: false, // TODO: 알림 기능이 연결되면 실제 값으로 바꾼다 (담당: 채찬욱)
+    hasNewNotification: notificationSummary.unreadCount > 0,
+    unreadNotificationCount: notificationSummary.unreadCount,
+    notifications: notificationSummary.items,
   };
 }
