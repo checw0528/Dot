@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
 import { deletePost } from './actions';
+import { showPageToast } from './Toast';
 
 type DeletePostDialogProps = {
   postId: number;
@@ -21,6 +22,7 @@ export function DeletePostDialog({ postId, onClose, onDeleted }: DeletePostDialo
     try {
       const result = await deletePost(postId);
       if (result.ok) {
+        showPageToast('게시글을 삭제했어요.');
         onDeleted();
         return;
       }

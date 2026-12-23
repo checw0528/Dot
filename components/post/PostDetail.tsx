@@ -100,12 +100,11 @@ export function PostDetail({ post, recentPosts, comments, isLiked, isLoggedIn }:
             {profile ? (
               <PostProfileButton profile={profile} isMe={post.isMine} />
             ) : (
-              <div className={AVATAR}>?</div>
+              <>
+                <div className={AVATAR}>?</div>
+                <p className="pd-name">탈퇴한 사용자</p>
+              </>
             )}
-            <div>
-              <p className="pd-name">{profile?.nickname ?? '탈퇴한 사용자'}</p>
-              {profile?.desiredJob && <p className="pd-job">{profile.desiredJob}</p>}
-            </div>
             <div className="pd-side">
               <div className="pd-actions">
                 {!post.isPublic && (

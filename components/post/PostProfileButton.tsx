@@ -8,7 +8,7 @@ import { getPublicImageUrl } from '@/lib/public-image';
 import { ProfileCard, type AuthorProfile } from './ProfileCard';
 import { AVATAR } from './post-styles';
 
-// 프로필을 누르면 팝업이 열립니다. isMe=true 는 내 프로필, false 는 타인 프로필
+// 프로필 사진이나 이름을 누르면 팝업이 열립니다. isMe=true 는 내 프로필, false 는 타인 프로필
 type PostProfileButtonProps = {
   profile: AuthorProfile;
   isMe: boolean;
@@ -28,22 +28,27 @@ export function PostProfileButton({ profile, isMe }: PostProfileButtonProps) {
     <>
       <button
         type="button"
-        aria-label="프로필 보기"
-        className={AVATAR}
-        style={{ position: 'relative', overflow: 'hidden', cursor: 'pointer' }}
+        aria-label={`${profile.nickname} 프로필 보기`}
+        className="flex min-w-0 cursor-pointer items-center gap-2 text-left"
         onClick={() => dialog.current?.showModal()}
       >
-        {profile.avatarPath ? (
-          <Image
-            src={getPublicImageUrl(profile.avatarPath)}
-            alt=""
-            fill
-            sizes="40px"
-            style={{ objectFit: 'cover' }}
-          />
-        ) : (
-          profile.nickname[0]
-        )}
+        <span className={AVATAR} style={{ position: 'relative', overflow: 'hidden' }}>
+          {profile.avatarPath ? (
+            <Image
+              src={getPublicImageUrl(profile.avatarPath)}
+              alt=""
+              fill
+              sizes="40px"
+              style={{ objectFit: 'cover' }}
+            />
+          ) : (
+            profile.nickname[0]
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="pd-name block">{profile.nickname}</span>
+          {profile.desiredJob && <span className="pd-job block">{profile.desiredJob}</span>}
+        </span>
       </button>
       <dialog
         ref={dialog}
