@@ -14,7 +14,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
 
 export const metadata: Metadata = {
-  title: '포트폴리오 작성 | Dot',
+  title: '포트폴리오 작성',
   description: '나의 작업물을 포트폴리오로 기록해 보세요.',
 };
 

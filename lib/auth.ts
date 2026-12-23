@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { io } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
 
@@ -12,6 +13,8 @@ export type CurrentUser = {
 
 // 한 요청 안에서는 여러 번 불러도 한 번만 조회합니다.
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Supabase가 로그인 만료를 현재 시각으로 확인하므로, 미리 렌더링할 때 실행되지 않게 합니다.
+  await io();
   const supabase = await createClient();
   const {
     data: { user },
