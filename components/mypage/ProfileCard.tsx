@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { LogOut, SquareArrowOutUpRight, UserCog } from 'lucide-react';
+import { History, LogOut, SquareArrowOutUpRight, UserCog } from 'lucide-react';
 
 import { logout } from '@/components/auth/actions';
 import { ProfileImage } from '@/components/common/ProfileImage';
+import { ROUTES } from '@/lib/routes';
 
-import { ROUTES } from './mypage-routes';
 import { ProfileBanner } from './ProfileBanner';
 
 import type { Profile } from './types';
@@ -75,7 +75,10 @@ export function ProfileCard({ profile }: ProfileCardProps) {
         >
           <SquareArrowOutUpRight className="size-4" />내 개인블로그 보기
         </Link>
-        <div className="mt-9 grid grid-cols-2 gap-2.5">
+        <div className="mt-6 grid grid-cols-2 gap-2.5">
+          <Link href={ROUTES.activity()} className={`${SMALL_BUTTON_CLASS} col-span-2`}>
+            <History className="size-4" />내 활동 내역
+          </Link>
           <Link href={ROUTES.profile} scroll={false} className={SMALL_BUTTON_CLASS}>
             <UserCog className="size-4" />
             계정설정

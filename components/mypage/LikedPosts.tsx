@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
+import { clsx } from 'clsx';
 
-import { ROUTES } from './mypage-routes';
+import { ROUTES } from '@/lib/routes';
+
+import { LikedPostCard } from './LikedPostCard';
 import { Pagination } from './Pagination';
 
 import type { LikedPost, PagedItems } from './types';
@@ -9,21 +11,31 @@ import type { LikedPost, PagedItems } from './types';
 type LikedPostsProps = {
   likedPosts: PagedItems<LikedPost>;
   getHref: (page: number) => string;
+  isTab?: boolean; // 활동 내역 탭에서는 탭 이름과 겹치는 제목과 윗줄을 숨긴다
 };
 
-export function LikedPosts({ likedPosts, getHref }: LikedPostsProps) {
+export function LikedPosts({ likedPosts, getHref, isTab = false }: LikedPostsProps) {
   const { items: posts, page, pageCount } = likedPosts;
 
   return (
-    <section className="flex flex-col border-t border-(--border-default) pt-(--space-md)">
-      <h2 className="px-(--space-md) text-(length:--fs-h3) leading-7 font-medium">
-        좋아요 누른 게시물
+    <section
+      className={clsx(
+        'flex flex-col',
+        !isTab && 'border-t border-(--border-default) pt-(--space-md)',
+      )}
+    >
+      <h2
+        className={
+          isTab ? 'sr-only' : 'px-(--space-md) text-(length:--fs-h3) leading-7 font-medium'
+        }
+      >
+        좋아요한 게시물
       </h2>
 
       {posts.length === 0 ? (
         <div className="flex min-h-150 flex-1 flex-col items-center justify-center gap-(--space-md) text-center">
           <p className="text-(length:--fs-h2) leading-9 text-(--text-muted)">
-            아직 좋아요 누른 게시물이 없어요
+            아직 좋아요한 게시물이 없어요
           </p>
           <p className="text-(length:--fs-h3) leading-7">
             마음에 드는 포트폴리오에 하트를 누르면 여기에서 모아 볼 수 있어요.
@@ -37,24 +49,15 @@ export function LikedPosts({ likedPosts, getHref }: LikedPostsProps) {
         </div>
       ) : (
         <>
-          <ul className="post-grid mt-(--space-sm) max-md:grid-cols-2!">
+          <ul className={clsx('post-grid max-md:grid-cols-2!', !isTab && 'mt-(--space-sm)')}>
             {posts.map((post) => (
               <li key={post.id}>
-                <Link
-                  href={ROUTES.post(post.id)}
-                  className="flex aspect-320/292 items-end justify-between bg-(--bg-sub) p-3.5 pb-5 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)"
-                >
-                  {post.authorNickname ? `@${post.authorNickname}` : '탈퇴한 사용자'}
-                  <Heart
-                    aria-label="좋아요 누름"
-                    className="size-4.5 fill-(--point-error) text-(--point-error)"
-                  />
-                </Link>
+                <LikedPostCard post={post} />
               </li>
             ))}
           </ul>
           <Pagination
-            label="좋아요 누른 게시물 페이지"
+            label="좋아요한 게시물 페이지"
             page={page}
             pageCount={pageCount}
             getHref={getHref}

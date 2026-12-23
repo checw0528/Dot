@@ -17,9 +17,30 @@ export type Profile = {
 // 목록의 한 페이지. page는 실제로 보여주는 페이지 번호다
 export type PagedItems<T> = { items: T[]; page: number; pageCount: number };
 
-export type LikedPost = { id: string; authorNickname: string | null };
+export type MyPost = {
+  id: string;
+  title: string;
+  workTypeName: string;
+  imageId: string | null;
+  isPrivate: boolean;
+  publishedAt: string;
+};
 
-export type MyComment = { id: string; content: string; postTitle: string; createdAt: string };
+export type LikedPost = {
+  id: number;
+  title: string;
+  authorNickname: string | null; // 탈퇴한 사용자면 null
+  imageId: string | null;
+  likeCount: number;
+};
+
+export type MyComment = {
+  id: string;
+  content: string;
+  postId: number | null; // 볼 수 없는 글이면 null
+  postTitle: string;
+  createdAt: string;
+};
 
 export type ProfileTab = 'basic' | 'decorate' | 'account';
 
