@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'dot:recent-keywords';
 const CHANGE_EVENT = 'dot:recent-keywords-change';
-const MAX_COUNT = 5;
+const MAX_COUNT = 10;
 
 // 저장소를 쓸 수 없는 브라우저에서는 최근 검색어만 비워 둔다.
 function readStorage() {

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { formatDots } from './growth-dates';
 import { getGrowthHref, TIMELINE_RANGES } from './growth-query';
 import { GrowthBadge } from './GrowthBadge';
-import { TimelineEventItem } from './TimelineEventItem';
+import { TimelineChart } from './TimelineChart';
 import { TimelinePeriodPicker } from './TimelinePeriodPicker';
 
 import type { GrowthQuery } from './growth-query';
@@ -65,16 +65,7 @@ export function TimelineSection({ posts, workTypes, period, query, today }: Time
         </div>
 
         {hasPosts ? (
-          // 카드에 마우스를 올리면 나오는 설명이 잘리지 않도록 위쪽 여백을 둔다.
-          <ol
-            aria-label="활동 목록"
-            tabIndex={0}
-            className="my-auto flex overflow-x-auto pt-(--space-lg) pb-(--space-xs)"
-          >
-            {posts.map((post) => (
-              <TimelineEventItem key={post.id} post={post} />
-            ))}
-          </ol>
+          <TimelineChart posts={posts} period={period} />
         ) : (
           <p className="my-auto text-center text-(length:--fs-h2) leading-9 font-medium tracking-tight">
             이 기간에 게시한 글이 없어요.

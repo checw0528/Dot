@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useOptimistic, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RotateCw, X } from 'lucide-react';
@@ -9,7 +9,7 @@ import { SearchResultItem } from './SearchResultItem';
 import { useRecentKeywords } from './useRecentKeywords';
 
 import type { FormEvent } from 'react';
-import type { Category, CategoryPost, CategoryQuery, SearchTool } from './types';
+import type { Category, CategoryPost, CategoryQuery, CategorySlug, SearchTool } from './types';
 
 // 팝업에는 앞의 몇 개만 보여주고, 나머지는 뒤의 목록에서 본다.
 const RESULT_COUNT = 4;
@@ -35,19 +35,40 @@ export function SearchFilterDialog({
   onClose,
 }: SearchFilterDialogProps) {
   const router = useRouter();
+  // 누른 칩은 결과가 오기 전에 바로 바꿔 보여주고, 이동이 끝나면 실제 값을 따른다.
+  const [isPending, startTransition] = useTransition();
+  const [selected, setSelected] = useOptimistic({ slug: category.slug, toolIds: query.toolIds });
   // 떠난 화면이 숨겨진 채 남아 있어도 id가 겹치지 않게 한다.
   const keywordId = useId();
   const resultTitleId = useId();
   const { keywords: recentKeywords, addKeyword, removeKeyword } = useRecentKeywords();
 
   const toolTitle = category.slug === 'all' ? '도구' : `${category.name} 도구`;
-  const resetHref = getCategoryHref(category.slug, { sort: query.sort, isSearchOpen: true });
+  // 필터(분야·도구)만 풀고 검색어와 정렬은 그대로 둔다.
+  const resetHref = getCategoryHref('all', {
+    keyword: query.keyword,
+    sort: query.sort,
+    isSearchOpen: true,
+  });
 
   // 조건을 바꾸면 1페이지부터 다시 보여준다.
   const search = (changes: Partial<CategoryQuery>) =>
-    router.push(
-      getCategoryHref(category.slug, { ...query, page: 1, isSearchOpen: true, ...changes }),
-    );
+    startTransition(() => {
+      if (changes.toolIds) setSelected({ slug: category.slug, toolIds: changes.toolIds });
+      router.push(
+        getCategoryHref(category.slug, { ...query, page: 1, isSearchOpen: true, ...changes }),
+      );
+    });
+
+  // 분야마다 도구가 달라서 고른 도구는 넘기지 않는다.
+  const getChipHref = (slug: CategorySlug) =>
+    getCategoryHref(slug, { keyword: query.keyword, sort: query.sort, isSearchOpen: true });
+
+  const handleCategorySelect = (slug: CategorySlug) =>
+    startTransition(() => {
+      setSelected({ slug, toolIds: [] });
+      router.push(getChipHref(slug));
+    });
 
   const handleKeywordSearch = (keyword: string) => {
     if (keyword) addKeyword(keyword);
@@ -60,9 +81,9 @@ export function SearchFilterDialog({
   };
 
   const handleToolToggle = (toolId: number) => {
-    const toolIds = query.toolIds.includes(toolId)
-      ? query.toolIds.filter((id) => id !== toolId)
-      : [...query.toolIds, toolId];
+    const toolIds = selected.toolIds.includes(toolId)
+      ? selected.toolIds.filter((id) => id !== toolId)
+      : [...selected.toolIds, toolId];
     search({ toolIds });
   };
 
@@ -138,14 +159,13 @@ export function SearchFilterDialog({
         <ul className="mt-1 flex flex-wrap gap-0.75">
           {categories.map(({ slug, name }) => (
             <li key={slug} className="flex">
-              {/* 분야마다 도구가 달라서 고른 도구는 넘기지 않는다. */}
               <Link
-                href={getCategoryHref(slug, {
-                  keyword: query.keyword,
-                  sort: query.sort,
-                  isSearchOpen: true,
-                })}
-                aria-current={slug === category.slug ? 'true' : undefined}
+                href={getChipHref(slug)}
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  handleCategorySelect(slug);
+                }}
+                aria-current={slug === selected.slug ? 'true' : undefined}
                 className="type-caption flex h-5 min-w-16 items-center justify-center rounded-full border border-(--text-muted) bg-(--bg-sub) px-3.5 aria-[current=true]:border-(--button-primary) aria-[current=true]:bg-(--button-primary) aria-[current=true]:text-(--text-inverse)"
               >
                 {slug === 'all' ? '전체' : name}
@@ -163,7 +183,7 @@ export function SearchFilterDialog({
               <button
                 type="button"
                 onClick={() => handleToolToggle(tool.id)}
-                aria-pressed={query.toolIds.includes(tool.id)}
+                aria-pressed={selected.toolIds.includes(tool.id)}
                 className="type-caption cursor-pointer rounded-(--radius-sm) border border-(--point-purple) bg-(--bg-default) px-1.5 text-(--point-purple-dark) aria-pressed:bg-(--point-purple-dark) aria-pressed:text-(--text-inverse)"
               >
                 {tool.name}
@@ -182,7 +202,11 @@ export function SearchFilterDialog({
         </div>
       </div>
 
-      <section aria-labelledby={resultTitleId} className="mt-1">
+      <section
+        aria-labelledby={resultTitleId}
+        aria-busy={isPending}
+        className="mt-1 transition-opacity aria-busy:opacity-50"
+      >
         <div className="type-caption flex items-center justify-between text-(--text-sub)">
           <h3 id={resultTitleId}>검색 결과</h3>
           <p>{totalCount.toLocaleString('ko-KR')}건</p>

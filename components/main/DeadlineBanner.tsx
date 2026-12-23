@@ -37,7 +37,7 @@ export function DeadlineBanner({ deadline }: DeadlineBannerProps) {
       <span>
         {deadline.title} <span className="text-(--point-error)">{ddayLabel}</span>
       </span>
-      <span className="ml-auto text-(--text-sub)">확인하러 가기</span>
+      <span className="ml-auto text-(--text-sub)">일정 확인하기</span>
       <ArrowRight className="size-3.5 text-(--text-sub)" aria-hidden />
     </Link>
   );
