@@ -9,8 +9,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * 정적 파일, 이미지 최적화, 메타데이터 및 아이콘 요청을 제외한 모든 경로에 적용
+     * 정적 파일, 메타데이터 및 아이콘 요청을 제외한 모든 경로에 적용
+     * (/_next/image는 비공개·임시저장 게시글 이미지 캐시 즉시 차단을 위해 포함)
      */
-    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };
