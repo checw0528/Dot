@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Check, ImagePlus, X } from 'lucide-react';
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { showPageToast } from '@/components/post/Toast';
 import { useLeaveGuard } from '@/components/post/useLeaveGuard';
 import { MAX_IMAGE_SIZE, PUBLIC_IMAGE_BUCKET } from '@/lib/constants';
 import { getPublicImageUrl } from '@/lib/public-image';
@@ -175,6 +176,7 @@ export function BlogEditForm({ ownerId, nickname, profile, isReadable }: BlogEdi
         setMessage(result.message);
         return;
       }
+      showPageToast('블로그 소개를 저장했어요.');
       allowLeave(() => router.push(blogHref));
     } catch {
       setMessage('저장하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.');

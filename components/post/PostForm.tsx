@@ -15,7 +15,7 @@ import { EditorSection } from './EditorSection';
 import { ImageSection } from './ImageSection';
 import { LeaveDialog } from './LeaveDialog';
 import { MAX_TITLE_LENGTH, publishSchema } from './schemas';
-import { Toast, useToast } from './Toast';
+import { showPageToast, Toast, useToast } from './Toast';
 import { ToolSection } from './ToolSection';
 import { useLeaveGuard } from './useLeaveGuard';
 import { usePostImages } from './usePostImages';
@@ -174,7 +174,9 @@ export function PostForm({
 
   const handlePublish = async () => {
     const savedId = await save('publish');
-    if (savedId) allowLeave(() => router.push(ROUTES.post(savedId)));
+    if (!savedId) return;
+    showPageToast(isEdit ? '게시글을 저장했어요.' : '게시글을 게시했어요.');
+    allowLeave(() => router.push(ROUTES.post(savedId)));
   };
 
   const handleDraftSave = async () => {
@@ -184,7 +186,9 @@ export function PostForm({
   const handleLeaveSave = async () => {
     const savedId = await save(isEdit ? 'publish' : 'draft');
     leaveRef.current?.close();
-    if (savedId) allowLeave(() => pendingLeaveRef.current?.());
+    if (!savedId) return;
+    showPageToast(isEdit ? '게시글을 저장했어요.' : '임시저장했어요.');
+    allowLeave(() => pendingLeaveRef.current?.());
   };
 
   // 저장하지 않고 나가면 이번에 올린 이미지와 자동으로 만든 글을 정리합니다. 정리에 실패해도 이동은 막지 않습니다.
