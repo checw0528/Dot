@@ -225,7 +225,7 @@ export function PostForm({
 
   return (
     <div className="min-h-screen bg-(--bg-sub) pb-(--space-lg) text-(--text-default)">
-      <div className="flex flex-wrap items-center gap-(--space-sm) bg-(--bg-default) px-(--space-lg) py-(--space-sm)">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-(--space-sm) border-b border-(--border-default) bg-(--bg-default) px-(--space-lg) py-(--space-sm) max-md:gap-(--space-xs) max-md:px-(--space-sm) max-md:py-(--space-xs)">
         <button
           type="button"
           className={BUTTON}
