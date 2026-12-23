@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { Heart } from 'lucide-react';
 
 import { LoginGuideDialog } from '@/components/common/LoginGuideDialog';
-import { Toast, useToast } from '@/components/common/Toast';
+import { Toast, useToast } from '@/components/post/Toast';
 import { cn } from '@/lib/utils';
 
 import { setLike } from './actions';

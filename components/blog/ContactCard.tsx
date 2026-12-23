@@ -2,7 +2,7 @@
 
 import { Copy } from 'lucide-react';
 
-import { Toast, useToast } from '@/components/common/Toast';
+import { Toast, useToast } from '@/components/post/Toast';
 
 const DEFAULT_MESSAGE = '협업 제안이나, 포트폴리오 관련 문의가 있으시다면 편하게 연락해 주세요.';
 

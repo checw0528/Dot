@@ -19,7 +19,10 @@ export function useToast() {
 
 export function Toast({ message }: { message: string | null }) {
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-4">
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-4"
+    >
       {message && (
         <p className="type-caption rounded-(--radius-sm) bg-(--bg-strong) px-(--space-sm) py-(--space-xs) text-(--text-inverse)">
           {message}

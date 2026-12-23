@@ -6,7 +6,6 @@ import type { Editor } from '@tiptap/react';
 import { FolderOpen } from 'lucide-react';
 
 import { removeImage, swapImages } from '@/components/common/editor/image-commands';
-import { Toast, useToast } from '@/components/common/Toast';
 import { formatDateTime } from '@/lib/date';
 import { ROUTES } from '@/lib/routes';
 
@@ -16,6 +15,7 @@ import { EditorSection } from './EditorSection';
 import { ImageSection } from './ImageSection';
 import { LeaveDialog } from './LeaveDialog';
 import { MAX_TITLE_LENGTH, publishSchema } from './schemas';
+import { Toast, useToast } from './Toast';
 import { ToolSection } from './ToolSection';
 import { useLeaveGuard } from './useLeaveGuard';
 import { usePostImages } from './usePostImages';

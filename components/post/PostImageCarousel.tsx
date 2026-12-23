@@ -4,9 +4,9 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ImageIcon, Star } from 'lucide-react';
 
-import { Toast, useToast } from '@/components/common/Toast';
 import { ROUTES } from '@/lib/routes';
 
+import { Toast, useToast } from './Toast';
 import { usePinToggle } from './usePinToggle';
 
 type PostImageCarouselProps = {
