@@ -18,6 +18,7 @@ export const ROUTES = {
   signup: '/signup',
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
+  authCallback: '/auth/callback',
   terms: '/terms',
   privacy: '/privacy',
   suspended: '/account/suspended',
@@ -40,4 +41,5 @@ export const ROUTES = {
 
   image: (imageId: string) => `/api/images/${imageId}`,
   postImages: '/api/post-images',
+  withdrawApi: '/api/account/withdraw',
 } as const;
