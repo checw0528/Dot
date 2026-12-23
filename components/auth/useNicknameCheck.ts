@@ -1,0 +1,28 @@
+import { useRef, useState, useTransition } from 'react';
+
+import { checkNickname } from './actions';
+
+// 회원가입과 프로필 설정이 같이 쓰는 닉네임 중복 확인
+export function useNicknameCheck(onErrorChange: (messages: string[] | undefined) => void) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isAvailable, setIsAvailable] = useState(false);
+  const [isChecking, startChecking] = useTransition();
+
+  const handleCheck = () => {
+    const nickname = inputRef.current?.value ?? '';
+    startChecking(async () => {
+      const result = await checkNickname(nickname);
+      if (inputRef.current?.value !== nickname) return; // 확인하는 사이에 고쳤으면 무시
+      setIsAvailable(result.ok);
+      onErrorChange(result.ok ? undefined : (result.fieldErrors?.nickname ?? [result.message]));
+    });
+  };
+
+  return {
+    inputRef,
+    isAvailable,
+    isChecking,
+    handleCheck,
+    handleEdit: () => setIsAvailable(false),
+  };
+}
