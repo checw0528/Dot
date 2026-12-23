@@ -4,19 +4,31 @@ import { MyScheduleCalendar } from '@/components/schedule/MyScheduleCalendar';
 import { MyUpcomingSchedules } from '@/components/schedule/MyUpcomingSchedules';
 
 import { GrowthCard } from './GrowthCard';
-import { LikedPosts } from './LikedPosts';
-import { MOCK_COMMENTS, MOCK_LIKED_POSTS } from './mock-data';
-import { MyComments } from './MyComments';
+import { MyCommentList } from './MyCommentList';
+import { MyLikedPosts } from './MyLikedPosts';
+import { ROUTES } from './mypage-routes';
 import { MyProfileCard } from './MyProfileCard';
 import { StickyColumn } from './StickyColumn';
 
-import type { LikedPost } from './types';
+export type MyPagePages = { likes: number; comments: number };
 
 type MyPageProps = {
-  likedPosts?: LikedPost[];
+  pages?: MyPagePages; // 프로필 설정처럼 모달 뒤에 깔릴 때는 첫 페이지를 보여준다
 };
 
-export function MyPage({ likedPosts = MOCK_LIKED_POSTS }: MyPageProps) {
+const FIRST_PAGES: MyPagePages = { likes: 1, comments: 1 };
+
+export function MyPage({ pages = FIRST_PAGES }: MyPageProps) {
+  // 한 목록의 페이지를 넘겨도 다른 목록의 페이지는 그대로 둔다
+  const getHref = (section: keyof MyPagePages) => (page: number) => {
+    const next = { ...pages, [section]: page };
+    const query = new URLSearchParams({
+      likes: String(next.likes),
+      comments: String(next.comments),
+    });
+    return `${ROUTES.mypage}?${query}`;
+  };
+
   return (
     <main className="page">
       <h1 className="sr-only">마이페이지</h1>
@@ -34,7 +46,9 @@ export function MyPage({ likedPosts = MOCK_LIKED_POSTS }: MyPageProps) {
             </Suspense>
           </div>
           <div className="mt-(--section-gap) max-xl:order-3 max-xl:mt-3">
-            <LikedPosts posts={likedPosts} />
+            <Suspense fallback={<div className="min-h-150" />}>
+              <MyLikedPosts page={pages.likes} getHref={getHref('likes')} />
+            </Suspense>
           </div>
         </div>
 
@@ -46,7 +60,9 @@ export function MyPage({ likedPosts = MOCK_LIKED_POSTS }: MyPageProps) {
             </Suspense>
           </div>
           <div className="mt-(--section-gap) max-xl:order-4 max-xl:mt-0">
-            <MyComments comments={MOCK_COMMENTS} />
+            <Suspense fallback={<div className="min-h-124" />}>
+              <MyCommentList page={pages.comments} getHref={getHref('comments')} />
+            </Suspense>
           </div>
         </StickyColumn>
       </div>

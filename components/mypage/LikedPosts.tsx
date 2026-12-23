@@ -4,13 +4,16 @@ import { Heart } from 'lucide-react';
 import { ROUTES } from './mypage-routes';
 import { Pagination } from './Pagination';
 
-import type { LikedPost } from './types';
+import type { LikedPost, PagedItems } from './types';
 
 type LikedPostsProps = {
-  posts: LikedPost[];
+  likedPosts: PagedItems<LikedPost>;
+  getHref: (page: number) => string;
 };
 
-export function LikedPosts({ posts }: LikedPostsProps) {
+export function LikedPosts({ likedPosts, getHref }: LikedPostsProps) {
+  const { items: posts, page, pageCount } = likedPosts;
+
   return (
     <section className="flex flex-col border-t border-(--border-default) pt-(--space-md)">
       <h2 className="px-(--space-md) text-(length:--fs-h3) leading-7 font-medium">
@@ -41,7 +44,7 @@ export function LikedPosts({ posts }: LikedPostsProps) {
                   href={ROUTES.post(post.id)}
                   className="flex aspect-320/292 items-end justify-between bg-(--bg-sub) p-3.5 pb-5 text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)"
                 >
-                  @{post.authorNickname}
+                  {post.authorNickname ? `@${post.authorNickname}` : '탈퇴한 사용자'}
                   <Heart
                     aria-label="좋아요 누름"
                     className="size-4.5 fill-(--point-error) text-(--point-error)"
@@ -50,7 +53,12 @@ export function LikedPosts({ posts }: LikedPostsProps) {
               </li>
             ))}
           </ul>
-          <Pagination label="좋아요 누른 게시물 페이지" />
+          <Pagination
+            label="좋아요 누른 게시물 페이지"
+            page={page}
+            pageCount={pageCount}
+            getHref={getHref}
+          />
         </>
       )}
     </section>

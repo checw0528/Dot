@@ -2,10 +2,13 @@ import { clsx } from 'clsx';
 
 type MonthlyChartProps = {
   counts: { month: string; count: number }[];
+  maxCount: number; // Before와 After 막대를 같은 눈금으로 그린다
   isHighlighted: boolean; // AFTER 쪽은 최근 달로 갈수록 진하게 칠한다
 };
 
-export function MonthlyChart({ counts, isHighlighted }: MonthlyChartProps) {
+const MAX_BAR_HEIGHT = 80;
+
+export function MonthlyChart({ counts, maxCount, isHighlighted }: MonthlyChartProps) {
   const totalCount = counts.reduce((sum, { count }) => sum + count, 0);
 
   return (
@@ -24,7 +27,7 @@ export function MonthlyChart({ counts, isHighlighted }: MonthlyChartProps) {
           <li key={month} title={`${month} · ${count}건`} className="flex flex-1 flex-col gap-0.5">
             {count}
             <span
-              style={{ height: count * 10 + 4 }}
+              style={{ height: (count / Math.max(maxCount, 1)) * MAX_BAR_HEIGHT + 4 }}
               className={clsx(
                 'rounded-t-(--radius-sm)',
                 !isHighlighted && 'bg-(--border-default)',
@@ -37,7 +40,7 @@ export function MonthlyChart({ counts, isHighlighted }: MonthlyChartProps) {
         ))}
       </ol>
       <p className="text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
-        최근 {counts.length}개월 총 {totalCount}건 등록
+        {counts.length}개월 총 {totalCount}건 등록
       </p>
     </div>
   );

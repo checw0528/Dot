@@ -1,10 +1,15 @@
 import { AdminTable } from './AdminTable';
+import { ReleaseButton } from './ReleaseButton';
 import { ResultSection } from './ResultSection';
+import { SuspendButton } from './SuspendButton';
+import { UserStatusBadge } from './UserStatusBadge';
 
 import type { FoundUser } from './types';
 
 type UserResultsProps = {
   users: FoundUser[];
+  totalCount: number;
+  today: string;
 };
 
 const COLUMNS = [
@@ -15,9 +20,9 @@ const COLUMNS = [
   { label: '관리', className: 'w-1/6 text-right' },
 ];
 
-export function UserResults({ users }: UserResultsProps) {
+export function UserResults({ users, totalCount, today }: UserResultsProps) {
   return (
-    <ResultSection title="회원 검색 결과" count={users.length}>
+    <ResultSection title="회원 검색 결과" count={totalCount}>
       <AdminTable label="회원 검색 결과" columns={COLUMNS}>
         {users.map((user) => (
           <tr key={user.id}>
@@ -29,14 +34,23 @@ export function UserResults({ users }: UserResultsProps) {
             </td>
             <td>{user.joinedAt}</td>
             <td>{user.postCount}건</td>
-            <td className="text-(--point-error)">정지됨</td>
+            <td>
+              <UserStatusBadge user={user} />
+            </td>
             <td className="text-right">
-              <button
-                type="button"
-                className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse)"
-              >
-                정지 해제
-              </button>
+              {user.status === 'suspended' && (
+                <ReleaseButton
+                  user={user}
+                  className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse)"
+                />
+              )}
+              {user.status === 'active' && !user.isMe && (
+                <SuspendButton
+                  user={user}
+                  today={today}
+                  className="h-6 cursor-pointer rounded-lg bg-(--point-error-bg) px-2.5 text-(--point-error)"
+                />
+              )}
             </td>
           </tr>
         ))}

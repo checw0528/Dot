@@ -1,9 +1,19 @@
+'use client';
+
+import { startTransition, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { CircleCheck, Lock, RotateCcwKey, ShieldCheck } from 'lucide-react';
+import { z } from 'zod';
 
+import { resetPassword } from './actions';
 import { AuthLayout } from './AuthLayout';
 import { ROUTES } from './auth-routes';
+import { FieldError } from './FieldError';
 import { PasswordField } from './PasswordField';
+import { resetPasswordSchema } from './schemas';
+
+import type { ChangeEvent, SubmitEvent } from 'react';
+import type { ResetPasswordFieldErrors } from './types';
 
 type ResetPasswordFormProps = {
   email: string;
@@ -11,8 +21,23 @@ type ResetPasswordFormProps = {
 
 const PASSWORD_RULES = ['8자 이상', '영문·숫자 포함'];
 
-// 퍼블리싱 단계: 비밀번호 변경과 조건 확인은 아직 연결하지 않았다
 export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
+  const [result, submitAction, isPending] = useActionState(resetPassword, null);
+  const [fieldErrors, setFieldErrors] = useState<ResetPasswordFieldErrors>({});
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
+    setFieldErrors(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors);
+    if (parsed.success) startTransition(() => submitAction(formData));
+  };
+
+  const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
+    const { name } = event.target;
+    setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
   return (
     <AuthLayout backHref={ROUTES.login}>
       <section className="flex flex-col gap-5 rounded-2xl border border-(--border-default) bg-(--bg-default) p-(--space-md) text-(length:--fs-body-sub)">
@@ -30,13 +55,20 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
           </div>
         </div>
 
-        <form className="flex flex-col gap-(--space-sm)">
+        <form
+          method="post"
+          noValidate
+          onSubmit={handleSubmit}
+          onChange={handleChange}
+          className="flex flex-col gap-(--space-sm)"
+        >
           <div className="flex flex-col gap-(--space-xs)">
             <PasswordField
               id="password"
               label="새 비밀번호"
               placeholder="8자 이상 영문, 숫자 조합"
               icon={<Lock className="size-4.5 shrink-0" />}
+              errorMessage={fieldErrors.password?.[0]}
             />
             <ul className="flex gap-3 text-(length:--fs-caption) leading-4.5 text-(--text-default)">
               {PASSWORD_RULES.map((rule) => (
@@ -53,7 +85,12 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
             label="새 비밀번호 확인"
             placeholder="새 비밀번호를 한 번 더 입력해 주세요"
             icon={<ShieldCheck className="size-4.5 shrink-0" />}
+            errorMessage={fieldErrors.passwordConfirm?.[0]}
           />
+
+          {!isPending && result?.ok === false && (
+            <FieldError id="reset-password-error" message={result.message} />
+          )}
 
           <div className="flex gap-(--space-xs) pt-1 leading-5.5 font-medium">
             <Link
@@ -62,12 +99,12 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
             >
               취소
             </Link>
-            {/* 변경 기능을 연결할 때 type="submit"으로 바꾼다 */}
             <button
-              type="button"
-              className="h-10.5 flex-1 cursor-pointer rounded-lg bg-(--point-purple-dark) text-(--text-inverse)"
+              type="submit"
+              disabled={isPending}
+              className="h-10.5 flex-1 cursor-pointer rounded-lg bg-(--point-purple-dark) text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
             >
-              비밀번호 재설정 완료
+              {isPending ? '변경하는 중이에요' : '비밀번호 재설정 완료'}
             </button>
           </div>
         </form>

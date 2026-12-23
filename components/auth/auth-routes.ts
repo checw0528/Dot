@@ -4,5 +4,8 @@ export const ROUTES = {
   login: '/login',
   signup: '/signup',
   forgotPassword: '/forgot-password',
+  authCallback: '/auth/callback',
+  passwordReset: '/login?reset=true',
+  passwordChange: '/mypage/password',
   afterLogin: '/feed',
 } as const;

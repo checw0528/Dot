@@ -1,0 +1,16 @@
+import { AdminLoadError } from '@/components/admin/AdminLoadError';
+
+import { LikedPosts } from './LikedPosts';
+import { getMyLikedPosts } from './queries';
+
+type MyLikedPostsProps = {
+  page: number;
+  getHref: (page: number) => string;
+};
+
+export async function MyLikedPosts({ page, getHref }: MyLikedPostsProps) {
+  const likedPosts = await getMyLikedPosts(page);
+  if (!likedPosts) return <AdminLoadError label="좋아요 누른 게시물" />;
+
+  return <LikedPosts likedPosts={likedPosts} getHref={getHref} />;
+}

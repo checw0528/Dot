@@ -14,7 +14,10 @@ export type Profile = {
   bannerIcon: BannerIconId;
 };
 
-export type LikedPost = { id: string; authorNickname: string };
+// 목록의 한 페이지. page는 실제로 보여주는 페이지 번호다
+export type PagedItems<T> = { items: T[]; page: number; pageCount: number };
+
+export type LikedPost = { id: string; authorNickname: string | null };
 
 export type MyComment = { id: string; content: string; postTitle: string; createdAt: string };
 

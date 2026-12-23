@@ -7,10 +7,11 @@ import type { GrowthSnapshotData } from './types';
 
 type GrowthSnapshotProps = {
   snapshot: GrowthSnapshotData;
+  maxCount: number;
   isAfter?: boolean;
 };
 
-export function GrowthSnapshot({ snapshot, isAfter = false }: GrowthSnapshotProps) {
+export function GrowthSnapshot({ snapshot, maxCount, isAfter = false }: GrowthSnapshotProps) {
   return (
     <div className="flex w-full max-w-129 flex-col gap-1 p-(--space-xs)">
       <h3 className="flex items-center justify-between text-(length:--fs-caption) leading-4 font-medium">
@@ -27,8 +28,8 @@ export function GrowthSnapshot({ snapshot, isAfter = false }: GrowthSnapshotProp
         </span>
       </h3>
       <div className="flex gap-(--space-xs) max-sm:flex-col">
-        <MonthlyChart counts={snapshot.monthlyCounts} isHighlighted={isAfter} />
-        <ShareChart shares={snapshot.shares} caption={snapshot.shareCaption} />
+        <MonthlyChart counts={snapshot.monthlyCounts} maxCount={maxCount} isHighlighted={isAfter} />
+        <ShareChart shares={snapshot.shares} />
       </div>
     </div>
   );

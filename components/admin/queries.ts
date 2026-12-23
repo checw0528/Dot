@@ -1,0 +1,275 @@
+import 'server-only';
+
+import { connection } from 'next/server';
+
+import { getSchedulesByUser } from '@/components/schedule/queries';
+
+import { toGrowthComparison } from './growth';
+import { toAdminPost, toAuthorName, toUserRole } from './mappers';
+import { formatKoreanDate } from './format';
+import { requireAdmin } from './require-admin';
+import { searchResponseSchema } from './schemas';
+import { toSuspensionDuration } from './suspension';
+
+import type {
+  AdminComment,
+  AdminPost,
+  AdminStats,
+  AdminUser,
+  PagedList,
+  SearchResult,
+  SearchType,
+  UserGrowthData,
+  UserStatus,
+} from './types';
+
+export const ADMIN_PAGE_SIZE = 10;
+export const SEARCH_PAGE_SIZE = 20;
+
+const getRange = (page: number) =>
+  [(page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE - 1] as const;
+
+// 마지막 페이지의 항목을 모두 지웠을 때처럼 없는 페이지를 열면 앞 페이지를 보여준다
+const isPastLastPage = (error: { code: string }, page: number) =>
+  error.code === 'PGRST103' && page > 1;
+
+// 아래 조회는 실패하면 null을 주고, 화면은 그 자리에만 안내를 보여준다
+export async function getAdminStats(): Promise<AdminStats | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error } = await admin.supabase.rpc('get_admin_dashboard_stats');
+  const stats = data?.[0];
+  if (error || !stats) {
+    console.error('[getAdminStats]', error);
+    return null;
+  }
+  return {
+    totalUsers: stats.total_users,
+    suspendedUsers: stats.suspended_users,
+    totalPosts: stats.total_posts,
+    totalComments: stats.total_comments,
+  };
+}
+
+export async function getAdminUsers(page: number): Promise<PagedList<AdminUser> | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error, count } = await admin.supabase
+    .from('profiles')
+    .select(
+      'id, nickname, role, created_at, deleted_at, account_private!account_private_user_id_fkey(email, suspended_duration, suspended_until, is_permanently_suspended)',
+      { count: 'exact' },
+    )
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...getRange(page));
+  if (error) {
+    if (isPastLastPage(error, page)) return getAdminUsers(page - 1);
+    console.error('[getAdminUsers]', error);
+    return null;
+  }
+
+  const items = data.map((profile) => {
+    const account = profile.account_private;
+    const isSuspended =
+      account?.is_permanently_suspended === true ||
+      (account?.suspended_until != null && Date.parse(account.suspended_until) > Date.now());
+    let status: UserStatus = isSuspended ? 'suspended' : 'active';
+    if (profile.deleted_at) status = 'withdrawn';
+
+    return {
+      id: profile.id,
+      name: toAuthorName(profile.nickname),
+      email: account?.email ?? (status === 'withdrawn' ? '개인정보 삭제됨' : '-'),
+      role: toUserRole(profile.role),
+      status,
+      suspendedDuration: isSuspended ? toSuspensionDuration(account.suspended_duration) : null,
+      isMe: profile.id === admin.user.id,
+      joinedAt: formatKoreanDate(profile.created_at),
+    };
+  });
+  return { items, totalCount: count ?? items.length };
+}
+
+export async function getAdminPosts(page: number): Promise<PagedList<AdminPost> | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error, count } = await admin.supabase
+    .from('posts')
+    .select(
+      'id, title, status, visibility, created_at, profiles!posts_author_id_fkey(nickname), categories(name), work_types(name)',
+      { count: 'exact' },
+    )
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...getRange(page));
+  if (error) {
+    if (isPastLastPage(error, page)) return getAdminPosts(page - 1);
+    console.error('[getAdminPosts]', error);
+    return null;
+  }
+
+  const items = data.map((post) =>
+    toAdminPost(
+      post,
+      [post.categories?.name, post.work_types?.name],
+      toAuthorName(post.profiles?.nickname),
+    ),
+  );
+  return { items, totalCount: count ?? items.length };
+}
+
+export async function getAdminComments(page: number): Promise<PagedList<AdminComment> | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error, count } = await admin.supabase
+    .from('comments')
+    .select(
+      'id, content, parent_id, is_edited, created_at, profiles!comments_author_id_fkey(nickname), posts!comments_post_id_fkey(title)',
+      { count: 'exact' },
+    )
+    .eq('is_deleted', false)
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...getRange(page));
+  if (error) {
+    if (isPastLastPage(error, page)) return getAdminComments(page - 1);
+    console.error('[getAdminComments]', error);
+    return null;
+  }
+
+  const items = data.map((comment) => ({
+    id: comment.id,
+    content: comment.content,
+    kind: comment.parent_id === null ? ('댓글' as const) : ('답글' as const),
+    isEdited: comment.is_edited,
+    authorName: toAuthorName(comment.profiles?.nickname),
+    postTitle: comment.posts?.title || '제목 없음',
+    createdAt: formatKoreanDate(comment.created_at),
+  }));
+  return { items, totalCount: count ?? items.length };
+}
+
+export async function searchAdmin(
+  query: string,
+  type: SearchType,
+  page: number,
+): Promise<SearchResult | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error } = await admin.supabase.rpc('admin_search_all', {
+    p_query: query,
+    p_tab: type,
+    p_limit: SEARCH_PAGE_SIZE,
+    p_offset: (page - 1) * SEARCH_PAGE_SIZE,
+  });
+  const parsed = searchResponseSchema.safeParse(data);
+  if (error || !parsed.success) {
+    console.error('[searchAdmin]', error ?? parsed.error);
+    return null;
+  }
+
+  const { counts, users, posts, comments } = parsed.data;
+  return {
+    counts,
+    users: users.map((user) => ({
+      id: user.id,
+      name: toAuthorName(user.nickname),
+      email: user.email ?? '-',
+      role: toUserRole(user.role),
+      status: user.status,
+      suspendedDuration: toSuspensionDuration(user.suspended_duration),
+      isMe: user.id === admin.user.id,
+      joinedAt: formatKoreanDate(user.created_at),
+      postCount: user.post_count,
+    })),
+    posts: posts.map((post) =>
+      toAdminPost(
+        post,
+        [post.category_name, post.work_type_name],
+        toAuthorName(post.author_nickname, post.author_is_suspended === true),
+      ),
+    ),
+    comments: comments.map((comment) => ({
+      id: comment.id,
+      content: comment.content,
+      kind: comment.parent_id === null ? '댓글' : '답글',
+      isEdited: comment.is_edited,
+      authorName: toAuthorName(comment.author_nickname),
+      postTitle: comment.post_title || '제목 없음',
+      createdAt: formatKoreanDate(comment.created_at),
+    })),
+  };
+}
+
+export async function getAdminUserName(userId: string) {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const { data, error } = await admin.supabase
+    .from('profiles')
+    .select('nickname')
+    .eq('id', userId)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (error) console.error('[getAdminUserName]', error);
+  return data?.nickname ?? null;
+}
+
+export async function getUserSchedules(userId: string) {
+  await connection();
+  const admin = await requireAdmin();
+  return admin && getSchedulesByUser(admin.supabase, userId);
+}
+
+// 임시저장을 뺀 게시글과, 그 글로 계산한 Before & After 비교
+export async function getUserGrowth(userId: string): Promise<UserGrowthData | null> {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return null;
+
+  const [posts, comparisons] = await Promise.all([
+    admin.supabase
+      .from('posts')
+      .select('id, title, visibility, published_at, created_at, categories(name), work_types(name)')
+      .eq('author_id', userId)
+      .eq('status', 'published'),
+    admin.supabase
+      .from('comparisons')
+      .select('id, before_start_date, before_end_date, after_start_date, after_end_date, summary')
+      .eq('user_id', userId)
+      .order('created_at')
+      .order('id'),
+  ]);
+  if (posts.error || comparisons.error) {
+    console.error('[getUserGrowth]', posts.error ?? comparisons.error);
+    return null;
+  }
+
+  const growthPosts = posts.data
+    .map((post) => ({
+      id: post.id,
+      title: post.title || '제목 없음',
+      date: formatKoreanDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
+      workType: post.work_types?.name ?? '미분류',
+      category: post.categories?.name ?? '미분류',
+      isPublic: post.visibility === 'public',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+
+  return {
+    posts: growthPosts,
+    comparisons: comparisons.data.map((row, i) => toGrowthComparison(row, i, growthPosts)),
+  };
+}

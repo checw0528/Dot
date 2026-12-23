@@ -1,13 +1,25 @@
 import { Ban, FileText, MessageSquareText, ShieldCheck, Users } from 'lucide-react';
 
-const SUMMARY_ITEMS = [
-  { label: '전체 회원 수', count: 5, unit: '명', Icon: Users, isWarning: false },
-  { label: '이용정지 회원 수', count: 1, unit: '명', Icon: Ban, isWarning: true },
-  { label: '전체 게시글 수', count: 4, unit: '개', Icon: FileText, isWarning: false },
-  { label: '전체 댓글 수', count: 4, unit: '개', Icon: MessageSquareText, isWarning: false },
-];
+import type { AdminStats } from './types';
 
-export function AdminSummary() {
+type AdminSummaryProps = {
+  stats: AdminStats | null; // 불러오지 못하면 숫자 대신 '-'를 보여준다
+};
+
+const SUMMARY_ITEMS = [
+  { label: '전체 회원 수', key: 'totalUsers', unit: '명', Icon: Users, isWarning: false },
+  { label: '이용정지 회원 수', key: 'suspendedUsers', unit: '명', Icon: Ban, isWarning: true },
+  { label: '전체 게시글 수', key: 'totalPosts', unit: '개', Icon: FileText, isWarning: false },
+  {
+    label: '전체 댓글 수',
+    key: 'totalComments',
+    unit: '개',
+    Icon: MessageSquareText,
+    isWarning: false,
+  },
+] as const;
+
+export function AdminSummary({ stats }: AdminSummaryProps) {
   return (
     <section
       aria-label="관리자 대시보드 요약"
@@ -33,7 +45,7 @@ export function AdminSummary() {
       </div>
 
       <dl className="grid grid-cols-2 gap-(--space-sm) lg:grid-cols-4">
-        {SUMMARY_ITEMS.map(({ label, count, unit, Icon, isWarning }) => (
+        {SUMMARY_ITEMS.map(({ label, key, unit, Icon, isWarning }) => (
           <div key={label} className="flex h-37 flex-col items-center justify-center gap-1">
             <Icon
               className={isWarning ? 'size-8 text-(--point-error)' : 'size-8 text-(--text-default)'}
@@ -47,7 +59,7 @@ export function AdminSummary() {
                     : 'text-(length:--fs-h3) leading-7 font-bold text-(--text-default)'
                 }
               >
-                {count}
+                {stats?.[key] ?? '-'}
               </span>
               {unit}
             </dd>
