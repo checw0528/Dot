@@ -24,12 +24,17 @@ type UploadResponse = { ok: true; image: PostImage } | { ok: false; message: str
 const UPLOAD_ERROR = '이미지를 올리지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.';
 
 // fetch는 업로드 진행률을 알 수 없어 XMLHttpRequest를 씁니다.
-function uploadImage(postId: number, file: File, onProgress: (progress: number) => void) {
+function uploadImage(
+  postId: number,
+  { file, replaceId }: ImageUpload,
+  onProgress: (progress: number) => void,
+) {
   return new Promise<UploadResponse>((resolve) => {
     const request = new XMLHttpRequest();
     const formData = new FormData();
     formData.set('postId', String(postId));
     formData.set('file', file);
+    if (replaceId) formData.set('isReplacing', 'true');
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
@@ -94,9 +99,7 @@ export function usePostImages({
   const startUpload = async (upload: ImageUpload) => {
     const targetId = await getPostId();
     const result: UploadResponse = targetId
-      ? await uploadImage(targetId, upload.file, (progress) =>
-          patchUpload(upload.key, { progress }),
-        )
+      ? await uploadImage(targetId, upload, (progress) => patchUpload(upload.key, { progress }))
       : { ok: false, message: '이미지를 올릴 준비를 하지 못했어요. 로그인 상태를 확인해 주세요.' };
     if (!result.ok) {
       patchUpload(upload.key, { error: result.message });
@@ -107,7 +110,11 @@ export function usePostImages({
     setUnsavedIds((prev) => [...prev, image.id]);
     setUploads((prev) => prev.filter((item) => item.key !== upload.key));
     if (!editor || editor.isDestroyed) return;
-    if (upload.replaceId) {
+    // 교체할 이미지를 그사이 본문에서 지웠으면 새 이미지로 넣습니다.
+    if (
+      upload.replaceId &&
+      getImageIds(editor.getJSON() as ContentNode).includes(upload.replaceId)
+    ) {
       replaceImage(editor, upload.replaceId, image.id, image.name);
       onReplaced(upload.replaceId, image.id);
     } else {

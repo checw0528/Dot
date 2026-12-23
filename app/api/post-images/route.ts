@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server';
 const uploadSchema = z.object({
   postId: z.coerce.number().int().positive(),
   file: z.instanceof(File),
+  isReplacing: z.literal('true').optional(),
 });
 const deleteSchema = z.object({
   postId: z.number().int().positive(),
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const formData = await request.formData().catch(() => null);
   const parsed = uploadSchema.safeParse(formData ? Object.fromEntries(formData) : null);
   if (!parsed.success) return fail('이미지를 읽지 못했어요. 다시 시도해 주세요.', 400);
-  const { postId, file } = parsed.data;
+  const { postId, file, isReplacing } = parsed.data;
 
   const supabase = await createClient();
   const manageError = await getManageError(supabase, postId);
@@ -51,9 +52,12 @@ export async function POST(request: Request) {
     return fail('게시글을 확인하지 못했어요.', 500);
   }
   // DB도 20장까지만 허용합니다. 본문에서 뺀 이미지는 저장할 때 지워지므로 그때까지 함께 셉니다.
+  // 교체할 때 원래 이미지를 먼저 지우면, 저장하지 않고 나갔을 때 게시된 글의 이미지가 깨지므로 안내만 합니다.
   if (count >= MAX_POST_IMAGES) {
     return fail(
-      `이미지는 최대 ${MAX_POST_IMAGES}장까지 올릴 수 있어요. 필요 없는 이미지를 지우고 저장한 뒤 다시 올려 주세요.`,
+      isReplacing
+        ? `이미지가 ${MAX_POST_IMAGES}장 모두 차서 바로 교체할 수 없어요. 바꿀 이미지를 삭제하고 저장한 뒤 '다시 시도'를 눌러 주세요.`
+        : `이미지는 최대 ${MAX_POST_IMAGES}장까지 올릴 수 있어요. 필요 없는 이미지를 지우고 저장한 뒤 다시 올려 주세요.`,
       400,
     );
   }
