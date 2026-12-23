@@ -29,9 +29,20 @@ export const SEARCH_PAGE_SIZE = 20;
 const getRange = (page: number) =>
   [(page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE - 1] as const;
 
-// 마지막 페이지의 항목을 모두 지웠을 때처럼 없는 페이지를 열면 앞 페이지를 보여준다
 const isPastLastPage = (error: { code: string }, page: number) =>
   error.code === 'PGRST103' && page > 1;
+
+// 마지막 페이지의 항목을 모두 지웠을 때처럼 없는 페이지를 열면 개수를 한 번 세어 마지막 페이지로 바로 간다.
+// 결과는 항상 page보다 작아서 조회가 끝없이 반복되지 않는다
+async function getLastPage(
+  countQuery: PromiseLike<{ count: number | null; error: unknown }>,
+  page: number,
+) {
+  const { count, error } = await countQuery;
+  if (error) console.error('[getLastPage]', error);
+  const lastPage = Math.max(1, Math.ceil((count ?? 0) / ADMIN_PAGE_SIZE));
+  return Math.min(lastPage, page - 1);
+}
 
 // 아래 조회는 실패하면 null을 주고, 화면은 그 자리에만 안내를 보여준다
 export async function getAdminStats(): Promise<AdminStats | null> {
@@ -68,7 +79,12 @@ export async function getAdminUsers(page: number): Promise<PagedList<AdminUser> 
     .order('id')
     .range(...getRange(page));
   if (error) {
-    if (isPastLastPage(error, page)) return getAdminUsers(page - 1);
+    if (isPastLastPage(error, page)) {
+      const countQuery = admin.supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true });
+      return getAdminUsers(await getLastPage(countQuery, page));
+    }
     console.error('[getAdminUsers]', error);
     return null;
   }
@@ -110,7 +126,10 @@ export async function getAdminPosts(page: number): Promise<PagedList<AdminPost> 
     .order('id')
     .range(...getRange(page));
   if (error) {
-    if (isPastLastPage(error, page)) return getAdminPosts(page - 1);
+    if (isPastLastPage(error, page)) {
+      const countQuery = admin.supabase.from('posts').select('id', { count: 'exact', head: true });
+      return getAdminPosts(await getLastPage(countQuery, page));
+    }
     console.error('[getAdminPosts]', error);
     return null;
   }
@@ -141,7 +160,13 @@ export async function getAdminComments(page: number): Promise<PagedList<AdminCom
     .order('id')
     .range(...getRange(page));
   if (error) {
-    if (isPastLastPage(error, page)) return getAdminComments(page - 1);
+    if (isPastLastPage(error, page)) {
+      const countQuery = admin.supabase
+        .from('comments')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_deleted', false);
+      return getAdminComments(await getLastPage(countQuery, page));
+    }
     console.error('[getAdminComments]', error);
     return null;
   }

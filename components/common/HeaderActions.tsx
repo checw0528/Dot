@@ -26,19 +26,27 @@ export function HeaderActions({ viewer }: HeaderActionsProps) {
     );
   }
 
+  const isAdmin = viewer.role === 'admin';
+  const notificationMenu = (
+    <NotificationMenu
+      initialItems={viewer.notifications}
+      initialUnreadCount={viewer.unreadNotificationCount}
+      isAdminHeader={isAdmin}
+    />
+  );
+
   return (
     <div className="header__actions max-lg:ml-auto">
+      {isAdmin && notificationMenu}
+
       <Link href={ROUTES.postNew} aria-label="Create a Portfolio" className="header__button">
         <SquarePen className="size-4" />
         <span className="max-sm:hidden">Create a Portfolio</span>
       </Link>
 
-      <NotificationMenu
-        initialItems={viewer.notifications}
-        initialUnreadCount={viewer.unreadNotificationCount}
-      />
+      {!isAdmin && notificationMenu}
 
-      {viewer.role === 'admin' ? (
+      {isAdmin ? (
         <Link href={ROUTES.admin} className="header__admin-button">
           <ShieldUser className="size-4" />
           Admin
