@@ -218,7 +218,7 @@ export function ImageSection({
       </section>
 
       <section className={CARD}>
-        <div className="flex justify-between">
+        <div className="flex flex-wrap justify-between gap-x-(--space-xs)">
           <h2 className="type-subheading">대표사진 설정</h2>
           <p className="type-caption text-(--text-muted)">
             피드 썸네일로 보여줄 대표사진을 선택해 주세요.
