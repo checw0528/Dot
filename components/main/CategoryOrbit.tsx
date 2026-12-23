@@ -1,30 +1,41 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
+import { getCategoryHref } from './category-query';
 import { OrbitCard } from './OrbitCard';
 
-import type { Category } from './types';
+import type { Category, CategorySlug } from './types';
 
 // 한 바퀴 도는 시간. 숫자를 키우면 더 천천히 돈다.
 const ORBIT_DURATION_MS = 60_000;
 const SELECT_DURATION_MS = 900;
+// 맨 앞에서 이만큼 안쪽이면 앞에 있는 카드로 본다. 미리보기가 보이는 범위와 비슷하다.
+const FRONT_PHASE_RANGE = 0.08;
 
 type CategoryOrbitProps = {
   categories: Category[];
 };
 
 export function CategoryOrbit({ categories }: CategoryOrbitProps) {
+  const router = useRouter();
   const listRef = useRef<HTMLUListElement>(null);
   const frameIdRef = useRef(0);
 
   useEffect(() => () => cancelAnimationFrame(frameIdRef.current), []);
 
-  // 누른 카드가 가까운 방향으로 돌아 맨 앞에 오게 한다. 그 뒤에는 다시 천천히 돈다.
-  const handleSelect = (card: HTMLLIElement) => {
+  // 맨 앞 카드를 누르면 목록을 연다.
+  // 다른 카드는 가까운 방향으로 돌아 맨 앞에 오게 하고, 그 뒤에는 다시 천천히 돈다.
+  const handleSelect = (card: HTMLLIElement, slug: CategorySlug) => {
     const animations = listRef.current?.getAnimations({ subtree: true }) ?? [];
     const cardTime = Number(card.getAnimations()[0]?.currentTime ?? 0);
     const phase = (cardTime / ORBIT_DURATION_MS) % 1;
+    if (Math.min(phase, 1 - phase) < FRONT_PHASE_RANGE) {
+      router.push(getCategoryHref(slug));
+      return;
+    }
+
     const distance = (phase > 0.5 ? 1 - phase : -phase) * ORBIT_DURATION_MS;
     const isMotionReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startedAt = performance.now();

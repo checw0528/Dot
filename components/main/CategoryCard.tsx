@@ -1,3 +1,5 @@
+import { LayoutGrid } from 'lucide-react';
+
 import { CATEGORY_ICONS } from './category-icons';
 
 import type { Category, CategorySlug } from './types';
@@ -8,7 +10,7 @@ type CategoryCardProps = {
 };
 
 export function CategoryCard({ category, onSelect }: CategoryCardProps) {
-  const Icon = CATEGORY_ICONS[category.slug];
+  const Icon = CATEGORY_ICONS[category.slug] ?? LayoutGrid;
 
   const handleClick = () => onSelect(category.slug);
 

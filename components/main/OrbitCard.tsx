@@ -1,16 +1,17 @@
 import { useEffect, useRef } from 'react';
+import { LayoutGrid } from 'lucide-react';
 
 import { CATEGORY_ICONS } from './category-icons';
 import { FeaturedCategoryCard } from './FeaturedCategoryCard';
 import { getOrbitStyles, ORBIT_KEYFRAMES } from './orbit-keyframes';
 
-import type { Category } from './types';
+import type { Category, CategorySlug } from './types';
 
 type OrbitCardProps = {
   category: Category;
   initialPhase: number;
   durationMs: number;
-  onSelect: (card: HTMLLIElement) => void;
+  onSelect: (card: HTMLLIElement, slug: CategorySlug) => void;
 };
 
 export function OrbitCard({ category, initialPhase, durationMs, onSelect }: OrbitCardProps) {
@@ -49,10 +50,10 @@ export function OrbitCard({ category, initialPhase, durationMs, onSelect }: Orbi
   }, [durationMs, initialPhase]);
 
   const handleClick = () => {
-    if (positionRef.current) onSelect(positionRef.current);
+    if (positionRef.current) onSelect(positionRef.current, category.slug);
   };
 
-  const Icon = CATEGORY_ICONS[category.slug];
+  const Icon = CATEGORY_ICONS[category.slug] ?? LayoutGrid;
   const initialStyles = getOrbitStyles(initialPhase);
 
   return (
