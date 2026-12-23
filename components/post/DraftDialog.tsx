@@ -80,15 +80,26 @@ export function DraftDialog({ ref, drafts, currentId, onSelect, onDeleted }: Dra
       <style>{CSS}</style>
       <div className="dd-wrap">
         <form method="dialog" className="dd-head">
-          <h2 className="dd-title"><FolderOpen size={22} />임시저장된 글 불러오기 ({drafts.length})</h2>
-          <button type="submit" className="dd-icon-btn" aria-label="닫기"><X size={20} /></button>
+          <h2 className="dd-title">
+            <FolderOpen size={22} />
+            임시저장된 글 불러오기 ({drafts.length})
+          </h2>
+          <button type="submit" className="dd-icon-btn" aria-label="닫기">
+            <X size={20} />
+          </button>
         </form>
 
         {drafts.length === 0 ? (
           <form method="dialog" className="dd-empty">
             <h3>임시저장된 글이 없어요</h3>
-            <p>작성 중에 [임시저장]을 누르면<br />여기에서 이어서 쓸 수 있어요.</p>
-            <button type="submit" className="dd-close">나가기</button>
+            <p>
+              작성 중에 [임시저장]을 누르면
+              <br />
+              여기에서 이어서 쓸 수 있어요.
+            </p>
+            <button type="submit" className="dd-close">
+              나가기
+            </button>
           </form>
         ) : (
           <ul className="dd-list">
@@ -96,21 +107,53 @@ export function DraftDialog({ ref, drafts, currentId, onSelect, onDeleted }: Dra
               <li key={draft.id} className="dd-row">
                 <div className="dd-row-main">
                   <div className="dd-info">
-                    <p className={`dd-name ${draft.title ? '' : 'is-empty'}`}>{draft.title || '제목 없음'}</p>
-                    <p className="dd-sub">마지막 저장: {formatDateTime(draft.updatedAt)}{index === 0 ? ' (가장 최근)' : ''}</p>
+                    <p className={`dd-name ${draft.title ? '' : 'is-empty'}`}>
+                      {draft.title || '제목 없음'}
+                    </p>
+                    <p className="dd-sub">
+                      마지막 저장: {formatDateTime(draft.updatedAt)}
+                      {index === 0 ? ' (가장 최근)' : ''}
+                    </p>
                   </div>
                   {draft.id === currentId ? (
                     <span className="dd-sub">작성 중인 글</span>
                   ) : (
-                    <button type="button" className="dd-continue" onClick={() => onSelect(draft.id)}>이어서 쓰기</button>
+                    <button
+                      type="button"
+                      className="dd-continue"
+                      onClick={() => onSelect(draft.id)}
+                    >
+                      이어서 쓰기
+                    </button>
                   )}
-                  <button type="button" className={`dd-trash ${confirmingId === draft.id ? 'is-active' : ''}`} aria-label="삭제" onClick={() => setConfirmingId(draft.id)}><Trash2 size={18} /></button>
+                  <button
+                    type="button"
+                    className={`dd-trash ${confirmingId === draft.id ? 'is-active' : ''}`}
+                    aria-label="삭제"
+                    onClick={() => setConfirmingId(draft.id)}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
                 {confirmingId === draft.id && (
                   <div className="dd-confirm" role="alert">
                     <p>{error ?? '삭제하면 복구할 수 없어요. 정말 삭제할까요?'}</p>
-                    <button type="button" className="dd-cancel" disabled={isDeleting} onClick={() => setConfirmingId(null)}>취소</button>
-                    <button type="button" className="dd-delete" disabled={isDeleting} onClick={() => handleDelete(draft.id)}>{isDeleting ? '삭제 중...' : '삭제 확인'}</button>
+                    <button
+                      type="button"
+                      className="dd-cancel"
+                      disabled={isDeleting}
+                      onClick={() => setConfirmingId(null)}
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      className="dd-delete"
+                      disabled={isDeleting}
+                      onClick={() => handleDelete(draft.id)}
+                    >
+                      {isDeleting ? '삭제 중...' : '삭제 확인'}
+                    </button>
                   </div>
                 )}
               </li>

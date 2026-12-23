@@ -1,25 +1,18 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, useTransition, type FormEvent } from 'react';
+import Image from 'next/image';
 import { CircleAlert, ImageIcon, MessageSquare, X } from 'lucide-react';
 
-import { PostLikeButton } from './PostLikeButton';
+import { LoginGuideDialog } from '@/components/common/LoginGuideDialog';
+import { LikeButton } from '@/components/like/LikeButton';
+import { ROUTES } from '@/lib/routes';
 
-type Comment = {
-  id: string;
-  author: string | null;
-  body: string;
-  time: string | null;
-  isMine?: boolean;
-  isReply?: boolean;
-};
+import { createComment } from './actions';
+import { CommentItem } from './CommentItem';
+import { getCommentError, MAX_COMMENT_LENGTH } from './schemas';
 
-const COMMENTS: Comment[] = [
-  { id: 'c1', author: '박민준', body: '색감 조합이랑 타이포 배치가 진짜 깔끔해요! 목업 퀄리티도 좋네요.', time: '2시간 전' },
-  { id: 'c2', author: '이지수 (나)', body: '작업 과정까지 한눈에 볼 수 있어서 참고하기 좋아요 (수정됨)', time: '1시간 전', isMine: true },
-  { id: 'c3', author: null, body: '삭제된 댓글입니다.', time: null },
-  { id: 'c4', author: '윤아린', body: '저도 인쇄용 텍스처 브러시 정보 궁금해요!', time: '25분 전', isReply: true },
-];
+import type { CommentData, CommentThread } from './queries';
 
 // 이 창 전용 스타일 (별도 CSS 파일, Tailwind 클래스 필요 없음)
 const CSS = `
@@ -69,22 +62,74 @@ const CSS = `
 .cd-stats svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
 .cd-form .input-error-message svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
 .cd-stats button { font-size: calc(12 * var(--u)); }
-@media (max-width: 767px) { .cd-wrap { --u: 1px; } .cd-modal { grid-template-columns: 1fr; width: 100%; height: auto; } .cd-image { min-height: 280px; } .cd-panel { height: 576px; } }
+.cd-image { position: relative; }
+.cd-content { overflow-wrap: anywhere; white-space: pre-line; }
+.cd-empty { padding: calc(32 * var(--u)) 0; text-align: center; color: var(--text-muted); }
+.cd-edit { width: 100%; min-height: calc(64 * var(--u)); padding: calc(6 * var(--u)); border: 1px solid var(--border-default); border-radius: calc(6 * var(--u)); }
+.cd-target { display: flex; justify-content: space-between; padding: calc(6 * var(--u)) calc(24 * var(--u)); background: var(--bg-sub); font-size: calc(12 * var(--u)); }
+.cd-target button { cursor: pointer; }
+.cd-form { height: auto; min-height: calc(58 * var(--u)); padding-bottom: calc(10 * var(--u)); }
+.cd-send:disabled { opacity: .6; }
+@media (max-width: 767px) { .cd-wrap { --u: 1px; } .cd-modal { grid-template-columns: 1fr; width: 100%; height: auto; } .cd-image { min-height: 180px; } .cd-panel { height: min(576px, calc(100dvh - 220px)); } }
 `;
 
-type CommentDialogProps = {
-  hasError?: boolean;
-  onClose?: () => void;
+export type CommentPost = {
+  id: number;
+  title: string;
+  authorName: string;
+  imageId: string | null;
+  isLiked: boolean;
+  likeCount: number;
+  commentCount: number;
 };
 
-export function CommentDialog({ hasError = false, onClose }: CommentDialogProps) {
-  const [text, setText] = useState('');
-  const [error, setError] = useState(hasError);
+type CommentDialogProps = {
+  post: CommentPost;
+  comments: CommentThread[];
+  isLoggedIn: boolean;
+  onClose: () => void;
+};
 
-  // 내용 없이 '게시'를 누르면 경고 문구를 보여줍니다
+export function CommentDialog({ post, comments, isLoggedIn, onClose }: CommentDialogProps) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<CommentData | null>(null);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleReply = (comment: CommentData) => {
+    if (!isLoggedIn) {
+      setIsGuideOpen(true);
+      return;
+    }
+    setReplyTarget(comment);
+    inputRef.current?.focus();
+  };
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setError(text.trim() === '');
+    if (isPending) return;
+    if (!isLoggedIn) {
+      setIsGuideOpen(true);
+      return;
+    }
+    const contentError = getCommentError(text);
+    setError(contentError);
+    if (contentError) return;
+    startTransition(async () => {
+      try {
+        const result = await createComment(post.id, text, replyTarget?.id ?? null);
+        if (result.ok) {
+          setText('');
+          setReplyTarget(null);
+        } else {
+          setError(result.message);
+        }
+      } catch {
+        setError('댓글을 등록하지 못했어요. 네트워크를 확인해 주세요.');
+      }
+    });
   };
 
   return (
@@ -92,66 +137,102 @@ export function CommentDialog({ hasError = false, onClose }: CommentDialogProps)
       <style>{CSS}</style>
       <section className="cd-modal">
         <div className="cd-image">
-          <ImageIcon />
-          <p className="cd-mono">WIREFRAME IMAGE 01 / 03</p>
-          <p>캠퍼스 예술제 공식 포스터 &amp; 굿즈 패키지</p>
+          {post.imageId ? (
+            <Image
+              src={ROUTES.image(post.imageId)}
+              alt=""
+              fill
+              sizes="480px"
+              unoptimized
+              className="object-contain"
+            />
+          ) : (
+            <>
+              <ImageIcon />
+              <p>{post.title}</p>
+            </>
+          )}
         </div>
         <div className="cd-panel">
           <header className="cd-header">
-            <span className="cd-avatar cd-big">하</span>
-            <div>
-              <p className="cd-title">하니 · 댓글 1.1k</p>
-              <p className="cd-sub">Ai · Ps · #작업물</p>
+            <span className="cd-avatar cd-big">{post.authorName[0]}</span>
+            <div className="min-w-0">
+              <p className="cd-title">
+                {post.authorName} · 댓글 {post.commentCount.toLocaleString('ko-KR')}
+              </p>
+              <p className="cd-sub truncate">{post.title}</p>
             </div>
-            <button type="button" aria-label="닫기" onClick={onClose} className="cd-close"><X /></button>
+            <button type="button" aria-label="닫기" onClick={onClose} className="cd-close">
+              <X />
+            </button>
           </header>
           <div className="cd-scroll">
-            <div className="cd-post">
-              <span className="cd-avatar">하</span>
-              <div>
-                <p><b>하니</b> 일러스트레이터로 기본 그리드와 타이포그래피 포스터를 설계하고 포토샵으로 목업을 완성했어요.</p>
-                <p className="cd-sub">2026.12.08</p>
-              </div>
-            </div>
+            {comments.length === 0 && (
+              <p className="cd-empty">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>
+            )}
             <ul className="cd-list">
-              {COMMENTS.map((comment) => {
-                if (!comment.author) {
-                  return (
-                    <li key={comment.id} className="cd-deleted"><MessageSquare />{comment.body}</li>
-                  );
-                }
-                const tone = comment.isMine ? 'cd-purple' : comment.isReply ? 'cd-dark' : 'cd-light';
-                return (
-                  <li key={comment.id} className={`cd-item ${comment.isMine ? 'cd-mine' : ''} ${comment.isReply ? 'cd-reply' : ''}`}>
-                    <span className={`cd-avatar ${tone}`}>{comment.author[0]}</span>
-                    <div className="cd-content">
-                      <p><b>{comment.author}</b> {comment.body}</p>
-                      <div className="cd-actions">
-                        <span>{comment.time}</span>
-                        {comment.isMine && <><button type="button">수정</button><button type="button" className="cd-delete">삭제</button></>}
-                        {!comment.isMine && !comment.isReply && <button type="button">답글</button>}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
+              {comments.flatMap((thread) => [
+                <CommentItem key={thread.id} comment={thread} onReply={handleReply} />,
+                ...thread.replies.map((reply) => <CommentItem key={reply.id} comment={reply} />),
+              ])}
             </ul>
           </div>
           <div className="cd-stats">
-            <PostLikeButton />
-            <span className="cd-count"><MessageSquare />1.1k</span>
+            <LikeButton
+              postId={post.id}
+              isLiked={post.isLiked}
+              likeCount={post.likeCount}
+              isLoggedIn={isLoggedIn}
+            />
+            <span className="cd-count">
+              <MessageSquare />
+              {post.commentCount.toLocaleString('ko-KR')}
+            </span>
             <span className="cd-sort">작성일 순</span>
           </div>
+          {replyTarget && (
+            <p className="cd-target">
+              {replyTarget.authorName}님에게 답글 다는 중
+              <button type="button" onClick={() => setReplyTarget(null)}>
+                취소
+              </button>
+            </p>
+          )}
           <form className="cd-form" onSubmit={handleSubmit} noValidate>
             <div className="cd-row">
-              <input value={text} onChange={(e) => { setText(e.target.value); setError(false); }} aria-label="댓글" aria-invalid={error} placeholder="댓글 달기... (최대 500자)" maxLength={500} />
-              <span>{text.length} / 500자</span>
-              <button type="submit" className="cd-send">게시</button>
+              <input
+                ref={inputRef}
+                value={text}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  setError(null);
+                }}
+                aria-label={replyTarget ? '답글' : '댓글'}
+                aria-invalid={error !== null}
+                placeholder={`${replyTarget ? '답글' : '댓글'} 달기... (최대 ${MAX_COMMENT_LENGTH}자)`}
+              />
+              <span>
+                {text.length} / {MAX_COMMENT_LENGTH}자
+              </span>
+              <button type="submit" disabled={isPending} className="cd-send">
+                {isPending ? '등록 중' : '게시'}
+              </button>
             </div>
-            {error && <p role="alert" className="input-error-message"><CircleAlert />댓글을 입력하세요</p>}
+            {error && (
+              <p role="alert" className="input-error-message">
+                <CircleAlert />
+                {error}
+              </p>
+            )}
           </form>
         </div>
       </section>
+      {isGuideOpen && (
+        <LoginGuideDialog
+          description="로그인하면 댓글과 답글을 남길 수 있어요."
+          onClose={() => setIsGuideOpen(false)}
+        />
+      )}
     </div>
   );
 }

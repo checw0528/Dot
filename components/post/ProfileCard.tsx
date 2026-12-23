@@ -69,30 +69,68 @@ export function ProfileCard({ profile, isMe, onClose }: ProfileCardProps) {
       <style>{CSS}</style>
       <div className="pc-holder">
         {onClose && (
-          <button type="button" aria-label="닫기" onClick={onClose} className="pc-close"><X /></button>
+          <button type="button" aria-label="닫기" onClick={onClose} className="pc-close">
+            <X />
+          </button>
         )}
         <aside className="pc-card">
           <div className="pc-banner" style={{ position: 'relative' }}>
-            {profile.bannerPath && <Image src={getPublicImageUrl(profile.bannerPath)} alt="" fill sizes="540px" style={{ objectFit: 'cover' }} />}
+            {profile.bannerPath && (
+              <Image
+                src={getPublicImageUrl(profile.bannerPath)}
+                alt=""
+                fill
+                sizes="540px"
+                style={{ objectFit: 'cover' }}
+              />
+            )}
             <Cloud />
             <Heart className="pc-heart" />
             <Sun />
           </div>
           <div className="pc-body">
             <div className="pc-avatar">
-              {profile.avatarPath ? <Image src={getPublicImageUrl(profile.avatarPath)} alt="" fill sizes="80px" style={{ objectFit: 'cover', borderRadius: '50%' }} /> : profile.nickname[0]}
+              {profile.avatarPath ? (
+                <Image
+                  src={getPublicImageUrl(profile.avatarPath)}
+                  alt=""
+                  fill
+                  sizes="80px"
+                  style={{ objectFit: 'cover', borderRadius: '50%' }}
+                />
+              ) : (
+                profile.nickname[0]
+              )}
             </div>
             <div className="pc-nameline">
               <h2 className="pc-name">{profile.nickname}</h2>
             </div>
             {profile.bio && <p className="pc-bio">{profile.bio}</p>}
             <dl className="pc-info">
-              {study && <div><dt>전공, 학년</dt><dd>{study}</dd></div>}
-              {profile.desiredJob && <div><dt>희망직무</dt><dd>{profile.desiredJob}</dd></div>}
+              {study && (
+                <div>
+                  <dt>전공, 학년</dt>
+                  <dd>{study}</dd>
+                </div>
+              )}
+              {profile.desiredJob && (
+                <div>
+                  <dt>희망직무</dt>
+                  <dd>{profile.desiredJob}</dd>
+                </div>
+              )}
             </dl>
             <div className={isMe ? 'pc-buttons pc-mine' : 'pc-buttons'}>
-              {isMe && <Link href={ROUTES.mypage} className="pc-button pc-outline"><SquareArrowOutUpRight />마이페이지</Link>}
-              <Link href={ROUTES.blog(profile.nickname)} className="pc-button"><SquareArrowOutUpRight />{isMe ? '내 블로그 가기' : '개인 블로그 보기'}</Link>
+              {isMe && (
+                <Link href={ROUTES.mypage} className="pc-button pc-outline">
+                  <SquareArrowOutUpRight />
+                  마이페이지
+                </Link>
+              )}
+              <Link href={ROUTES.blog(profile.nickname)} className="pc-button">
+                <SquareArrowOutUpRight />
+                {isMe ? '내 블로그 가기' : '개인 블로그 보기'}
+              </Link>
             </div>
           </div>
         </aside>
@@ -101,7 +139,18 @@ export function ProfileCard({ profile, isMe, onClose }: ProfileCardProps) {
         {profile.recentPosts.map((post) => (
           <li key={post.id}>
             <Link href={ROUTES.post(post.id)} aria-label={post.title} className="pc-tile">
-              {post.imageId ? <Image src={ROUTES.image(post.imageId)} alt="" fill sizes="270px" style={{ objectFit: 'cover' }} /> : <ImageIcon />}
+              {post.imageId ? (
+                <Image
+                  src={ROUTES.image(post.imageId)}
+                  unoptimized
+                  alt=""
+                  fill
+                  sizes="270px"
+                  style={{ objectFit: 'cover' }}
+                />
+              ) : (
+                <ImageIcon />
+              )}
               <ArrowUpRight className="pc-arrow" />
             </Link>
           </li>

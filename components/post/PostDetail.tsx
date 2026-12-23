@@ -1,5 +1,7 @@
-import { ArrowLeft, Heart, MessageSquare } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
+import { CommentButton } from '@/components/comment/CommentButton';
+import { LikeButton } from '@/components/like/LikeButton';
 import { formatDate } from '@/lib/date';
 
 import { BackButton } from './BackButton';
@@ -10,6 +12,7 @@ import { PostProfileButton } from './PostProfileButton';
 import { PostViewCount } from './PostViewCount';
 import { AVATAR } from './post-styles';
 
+import type { CommentThread } from '@/components/comment/queries';
 import type { AuthorProfile } from './ProfileCard';
 import type { PostDetailData } from './queries';
 
@@ -58,9 +61,12 @@ const CSS = `
 type PostDetailProps = {
   post: PostDetailData;
   recentPosts: AuthorProfile['recentPosts'];
+  comments: CommentThread[];
+  isLiked: boolean;
+  isLoggedIn: boolean;
 };
 
-export function PostDetail({ post, recentPosts }: PostDetailProps) {
+export function PostDetail({ post, recentPosts, comments, isLiked, isLoggedIn }: PostDetailProps) {
   const { author } = post;
   // 탈퇴한 사용자는 이름·프로필을 보여주지 않습니다.
   const profile: AuthorProfile | null =
@@ -86,52 +92,101 @@ export function PostDetail({ post, recentPosts }: PostDetailProps) {
     <main className="page pd-wrap">
       <style>{CSS}</style>
       <div className="pd-column">
-        <BackButton className="pd-back"><ArrowLeft size={14} /></BackButton>
+        <BackButton className="pd-back">
+          <ArrowLeft size={14} />
+        </BackButton>
         <article className="pd-card">
           <header className="pd-header">
-            {profile ? <PostProfileButton profile={profile} isMe={post.isMine} /> : <div className={AVATAR}>?</div>}
+            {profile ? (
+              <PostProfileButton profile={profile} isMe={post.isMine} />
+            ) : (
+              <div className={AVATAR}>?</div>
+            )}
             <div>
               <p className="pd-name">{profile?.nickname ?? '탈퇴한 사용자'}</p>
               {profile?.desiredJob && <p className="pd-job">{profile.desiredJob}</p>}
             </div>
             <div className="pd-side">
               <div className="pd-actions">
-                {!post.isPublic && <span className="pd-edit">{post.status === 'draft' ? '임시저장' : '비공개'}</span>}
+                {!post.isPublic && (
+                  <span className="pd-edit">{post.status === 'draft' ? '임시저장' : '비공개'}</span>
+                )}
                 {post.canManage && <PostOwnerActions postId={post.id} />}
               </div>
-              <time className="pd-date" dateTime={post.published_at ?? post.created_at}>{formatDate(post.published_at ?? post.created_at)}</time>
+              <time className="pd-date" dateTime={post.published_at ?? post.created_at}>
+                {formatDate(post.published_at ?? post.created_at)}
+              </time>
             </div>
           </header>
           <div className="pd-meta">
             {tools.length > 0 && (
               <>
                 <span className="pd-label">사용 도구</span>
-                {tools.map((tool) => <span key={tool.id} className="pd-chip">{tool.name}</span>)}
+                {tools.map((tool) => (
+                  <span key={tool.id} className="pd-chip">
+                    {tool.name}
+                  </span>
+                ))}
                 <span className="pd-divider" />
               </>
             )}
-            {post.categories && <><span>카테고리</span><span className="pd-chipPurple">{post.categories.name}</span></>}
-            {post.work_types && <><span>작업 유형</span><span className="pd-chipPurple">{post.work_types.name}</span></>}
+            {post.categories && (
+              <>
+                <span>카테고리</span>
+                <span className="pd-chipPurple">{post.categories.name}</span>
+              </>
+            )}
+            {post.work_types && (
+              <>
+                <span>작업 유형</span>
+                <span className="pd-chipPurple">{post.work_types.name}</span>
+              </>
+            )}
           </div>
           <PostImageCarousel
             postId={post.id}
             title={post.title ?? ''}
             imageIds={post.imageIds}
-            isPublic={post.isPublic}
             canPin={post.canManage && post.isPublic}
             isPinned={post.pinned_at !== null}
           />
           <div className="pd-body">
             <div className="pd-stats">
-              <span className="inline-flex items-center gap-1" aria-label={`좋아요 ${post.like_count}개`}><Heart size={17} />{post.like_count.toLocaleString('ko-KR')}</span>
-              <span className="inline-flex items-center gap-1" aria-label={`댓글 ${post.comment_count}개`}><MessageSquare size={16} />{post.comment_count.toLocaleString('ko-KR')}</span>
-              <PostViewCount key={post.id} postId={post.id} initialCount={post.view_count} isCounted={post.status === 'published'} />
+              <LikeButton
+                postId={post.id}
+                isLiked={isLiked}
+                likeCount={post.like_count}
+                isLoggedIn={isLoggedIn}
+              />
+              <CommentButton
+                post={{
+                  id: post.id,
+                  title: post.title ?? '제목 없음',
+                  authorName: profile?.nickname ?? '탈퇴한 사용자',
+                  imageId: post.imageIds[0] ?? null,
+                  isLiked,
+                  likeCount: post.like_count,
+                  commentCount: post.comment_count,
+                }}
+                comments={comments}
+                isLoggedIn={isLoggedIn}
+              />
+              <PostViewCount
+                key={post.id}
+                postId={post.id}
+                initialCount={post.view_count}
+                isCounted={post.status === 'published'}
+              />
             </div>
             <h1 className="pd-title">{post.title ?? '제목 없음'}</h1>
-            <div className="pd-desc prose max-w-none"><PostContent content={post.content} /></div>
+            <div className="pd-desc prose max-w-none">
+              <PostContent content={post.content} />
+            </div>
             {tags.length > 0 && (
               <ul className="pd-tags">
-                {tags.map((tag) => <li key={tag.id}>#{tag.name}</li>)}
+                {tags.map((tag) => (
+                  <li key={tag.id}>#{tag.name}</li>
+                ))}
               </ul>
             )}
           </div>

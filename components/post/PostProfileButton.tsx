@@ -26,8 +26,24 @@ export function PostProfileButton({ profile, isMe }: PostProfileButtonProps) {
 
   return (
     <>
-      <button type="button" aria-label="프로필 보기" className={AVATAR} style={{ position: 'relative', overflow: 'hidden', cursor: 'pointer' }} onClick={() => dialog.current?.showModal()}>
-        {profile.avatarPath ? <Image src={getPublicImageUrl(profile.avatarPath)} alt="" fill sizes="40px" style={{ objectFit: 'cover' }} /> : profile.nickname[0]}
+      <button
+        type="button"
+        aria-label="프로필 보기"
+        className={AVATAR}
+        style={{ position: 'relative', overflow: 'hidden', cursor: 'pointer' }}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {profile.avatarPath ? (
+          <Image
+            src={getPublicImageUrl(profile.avatarPath)}
+            alt=""
+            fill
+            sizes="40px"
+            style={{ objectFit: 'cover' }}
+          />
+        ) : (
+          profile.nickname[0]
+        )}
       </button>
       <dialog
         ref={dialog}

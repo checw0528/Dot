@@ -2,11 +2,14 @@
 
 import { useLayoutEffect, useRef } from 'react';
 
+import { cn } from '@/lib/utils';
+
 type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
   isPending?: boolean;
+  isDanger?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -17,6 +20,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   isPending = false,
+  isDanger = true,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -53,7 +57,10 @@ export function ConfirmDialog({
           type="button"
           disabled={isPending}
           onClick={onConfirm}
-          className="cursor-pointer rounded-(--radius-sm) bg-(--point-error) px-(--space-sm) py-(--space-xs) text-(--text-inverse) disabled:opacity-60"
+          className={cn(
+            'cursor-pointer rounded-(--radius-sm) bg-(--button-primary) px-(--space-sm) py-(--space-xs) text-(--text-inverse) disabled:opacity-60',
+            isDanger && 'bg-(--point-error)',
+          )}
         >
           {isPending ? '처리 중...' : confirmLabel}
         </button>

@@ -94,7 +94,9 @@ export function usePostImages({
   const startUpload = async (upload: ImageUpload) => {
     const targetId = await getPostId();
     const result: UploadResponse = targetId
-      ? await uploadImage(targetId, upload.file, (progress) => patchUpload(upload.key, { progress }))
+      ? await uploadImage(targetId, upload.file, (progress) =>
+          patchUpload(upload.key, { progress }),
+        )
       : { ok: false, message: '이미지를 올릴 준비를 하지 못했어요. 로그인 상태를 확인해 주세요.' };
     if (!result.ok) {
       patchUpload(upload.key, { error: result.message });

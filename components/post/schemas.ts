@@ -14,8 +14,18 @@ export const MAX_CUSTOM_TOOLS = 5;
 export const MAX_TOOL_LENGTH = 20;
 
 const NODE_TYPES = [
-  'doc', 'paragraph', 'text', 'heading', 'bulletList', 'orderedList', 'listItem',
-  'blockquote', 'codeBlock', 'hardBreak', 'horizontalRule', 'image',
+  'doc',
+  'paragraph',
+  'text',
+  'heading',
+  'bulletList',
+  'orderedList',
+  'listItem',
+  'blockquote',
+  'codeBlock',
+  'hardBreak',
+  'horizontalRule',
+  'image',
 ] as const;
 const MARK_TYPES = ['bold', 'italic', 'strike', 'underline', 'code', 'link'] as const;
 

@@ -36,26 +36,47 @@ export function LeaveDialog({ ref, isEdit, isPending, onDiscard, onSave }: Leave
         <form method="dialog" className="ld-head">
           <TriangleAlert size={22} color="#dc2626" />
           <h2>저장하지 않은 내용이 사라져요</h2>
-          <button type="submit" className="ld-x" aria-label="닫기"><X size={20} /></button>
+          <button type="submit" className="ld-x" aria-label="닫기">
+            <X size={20} />
+          </button>
         </form>
         {isEdit ? (
           <>
             <div className="ld-box is-edit" style={{ marginTop: 16 }}>
-              <p style={{ margin: 0 }}>지금 나가시면 수정한 내용이 반영되지 않아요.<br />저장하면 게시 상태 그대로 수정 내용이 반영돼요.</p>
+              <p style={{ margin: 0 }}>
+                지금 나가시면 수정한 내용이 반영되지 않아요.
+                <br />
+                저장하면 게시 상태 그대로 수정 내용이 반영돼요.
+              </p>
             </div>
           </>
         ) : (
           <>
-            <p className="ld-desc">작성 중인 포트폴리오 내용이 아직 저장되지 않았어요. 지금 나가시면 입력한 제목과 첨부 이미지가 모두 사라져요.</p>
+            <p className="ld-desc">
+              작성 중인 포트폴리오 내용이 아직 저장되지 않았어요. 지금 나가시면 입력한 제목과 첨부
+              이미지가 모두 사라져요.
+            </p>
             <div className="ld-box">
               <ListPlus size={20} />
-              <p style={{ margin: 0 }}><b>임시저장</b>을 선택하면 작성 중인 내용을 보관하고 언제든지 이어서 작성할 수 있어요.</p>
+              <p style={{ margin: 0 }}>
+                <b>임시저장</b>을 선택하면 작성 중인 내용을 보관하고 언제든지 이어서 작성할 수
+                있어요.
+              </p>
             </div>
           </>
         )}
         <form method="dialog" className="ld-actions">
-          <button type="submit" className="ld-btn ld-stay">{isEdit ? '계속 수정' : '계속 작성'}</button>
-          <button type="button" className="ld-btn ld-discard" disabled={isPending} onClick={onDiscard}>저장 안 하고 나가기</button>
+          <button type="submit" className="ld-btn ld-stay">
+            {isEdit ? '계속 수정' : '계속 작성'}
+          </button>
+          <button
+            type="button"
+            className="ld-btn ld-discard"
+            disabled={isPending}
+            onClick={onDiscard}
+          >
+            저장 안 하고 나가기
+          </button>
           <button type="button" className="ld-btn ld-primary" disabled={isPending} onClick={onSave}>
             {isPending ? '저장 중...' : isEdit ? '저장 후 나가기' : '임시저장 후 나가기'}
           </button>

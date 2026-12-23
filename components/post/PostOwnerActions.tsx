@@ -14,8 +14,12 @@ export function PostOwnerActions({ postId }: { postId: number }) {
 
   return (
     <>
-      <Link href={ROUTES.postEdit(postId)} className="pd-edit">수정</Link>
-      <button type="button" className="pd-remove" onClick={() => setIsDeleting(true)}>삭제</button>
+      <Link href={ROUTES.postEdit(postId)} className="pd-edit">
+        수정
+      </Link>
+      <button type="button" className="pd-remove" onClick={() => setIsDeleting(true)}>
+        삭제
+      </button>
       {isDeleting && (
         <DeletePostDialog
           postId={postId}

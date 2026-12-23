@@ -11,7 +11,10 @@ export function usePinToggle(showToast: (message: string) => void) {
       try {
         const result = await togglePin(postId);
         if (!result.ok) showToast(result.message);
-        else showToast(result.isPinned ? '대표 작업물로 고정했어요.' : '대표 작업물 고정을 해제했어요.');
+        else
+          showToast(
+            result.isPinned ? '대표 작업물로 고정했어요.' : '대표 작업물 고정을 해제했어요.',
+          );
       } catch {
         showToast('대표 작업물을 바꾸지 못했어요. 다시 시도해 주세요.');
       }

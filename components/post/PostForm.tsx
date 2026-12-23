@@ -6,6 +6,7 @@ import type { Editor } from '@tiptap/react';
 import { FolderOpen } from 'lucide-react';
 
 import { removeImage, swapImages } from '@/components/common/editor/image-commands';
+import { Toast, useToast } from '@/components/common/Toast';
 import { formatDateTime } from '@/lib/date';
 import { ROUTES } from '@/lib/routes';
 
@@ -39,16 +40,22 @@ const EMPTY_VALUES: PostFormValues = {
   customTools: [],
   thumbnailImageId: null,
 };
-const BOX = 'flex flex-col gap-(--space-xs) rounded-(--radius-md) border border-transparent bg-(--bg-default) p-(--space-md)';
+const BOX =
+  'flex flex-col gap-(--space-xs) rounded-(--radius-md) border border-transparent bg-(--bg-default) p-(--space-md)';
 const ERROR = 'border-(--point-error)!';
 const VISIBILITIES = [
   { id: 'public' as const, label: '전체 공개', description: '피드와 개인 블로그에 모두 노출돼요.' },
   { id: 'private' as const, label: '비공개', description: '다른 사용자에게는 보이지 않아요.' },
 ];
-const BUTTON = 'type-caption cursor-pointer rounded-(--radius-sm) border border-(--border-default) px-(--space-sm) py-(--space-xs)';
+const BUTTON =
+  'type-caption cursor-pointer rounded-(--radius-sm) border border-(--border-default) px-(--space-sm) py-(--space-xs)';
 
-
-export function PostForm({ post, options, drafts, onReset }: PostFormProps & { onReset: () => void }) {
+export function PostForm({
+  post,
+  options,
+  drafts,
+  onReset,
+}: PostFormProps & { onReset: () => void }) {
   const router = useRouter();
   const isEdit = post?.isPublished ?? false;
   const initialValues = post?.values ?? EMPTY_VALUES;
@@ -63,6 +70,7 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
   const [savedAt, setSavedAt] = useState(post?.updatedAt ?? null);
   // 이미지를 올리느라 자동으로 만든 뒤 아직 직접 저장하지 않은 임시저장 글인지
   const [isAutoDraft, setIsAutoDraft] = useState(false);
+  const { message: toast, showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -94,8 +102,7 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
   const { images } = postImages;
   const thumbnailId =
     images.find((image) => image.id === values.thumbnailImageId)?.id ?? images[0]?.id ?? null;
-  const isDirty =
-    isAutoDraft || postImages.isUploading || JSON.stringify(values) !== savedSnapshot;
+  const isDirty = isAutoDraft || postImages.isUploading || JSON.stringify(values) !== savedSnapshot;
   const isBusy = isSaving || postImages.isUploading;
 
   const askLeave = (leave: () => void) => {
@@ -168,6 +175,10 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
     if (savedId) allowLeave(() => router.push(ROUTES.post(savedId)));
   };
 
+  const handleDraftSave = async () => {
+    if (await save('draft')) showToast('임시저장했어요.');
+  };
+
   const handleLeaveSave = async () => {
     const savedId = await save(isEdit ? 'publish' : 'draft');
     leaveRef.current?.close();
@@ -213,37 +224,84 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
   return (
     <div className="min-h-screen bg-(--bg-sub) pb-(--space-lg) text-(--text-default)">
       <div className="flex flex-wrap items-center gap-(--space-sm) bg-(--bg-default) px-(--space-lg) py-(--space-sm)">
-        <button type="button" className={BUTTON} onClick={() => requestLeave(() => router.push(isEdit && postId ? ROUTES.post(postId) : ROUTES.home))}>나가기</button>
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() =>
+            requestLeave(() => router.push(isEdit && postId ? ROUTES.post(postId) : ROUTES.home))
+          }
+        >
+          나가기
+        </button>
         <h1 className="type-subheading">{isEdit ? '포트폴리오 수정' : '새 포트폴리오 작성'}</h1>
-        <span role="status" className="type-caption ml-auto flex flex-col items-end text-(--text-muted)">
+        <span
+          role="status"
+          className="type-caption ml-auto flex flex-col items-end text-(--text-muted)"
+        >
           <span>{statusText}</span>
           {savedAt && !isSaving && <span>마지막 저장 {formatDateTime(savedAt)}</span>}
         </span>
         {!isEdit && (
           <>
-            <button type="button" className={`${BUTTON} inline-flex items-center gap-1.5 whitespace-nowrap`} onClick={() => draftRef.current?.showModal()}>
-              <FolderOpen size={14} />임시저장된 글({drafts.length})
+            <button
+              type="button"
+              className={`${BUTTON} inline-flex items-center gap-1.5 whitespace-nowrap`}
+              onClick={() => draftRef.current?.showModal()}
+            >
+              <FolderOpen size={14} />
+              임시저장된 글({drafts.length})
             </button>
-            <button type="button" disabled={isBusy} className={`${BUTTON} bg-(--point-purple) text-(--text-inverse) disabled:opacity-60`} onClick={() => save('draft')}>임시저장</button>
+            <button
+              type="button"
+              disabled={isBusy}
+              className={`${BUTTON} bg-(--point-purple) text-(--text-inverse) disabled:opacity-60`}
+              onClick={handleDraftSave}
+            >
+              임시저장
+            </button>
           </>
         )}
-        <button type="button" disabled={isBusy} className={`${BUTTON} bg-(--button-primary) text-(--text-inverse) disabled:opacity-60`} onClick={handlePublish}>
+        <button
+          type="button"
+          disabled={isBusy}
+          className={`${BUTTON} bg-(--button-primary) text-(--text-inverse) disabled:opacity-60`}
+          onClick={handlePublish}
+        >
           {isEdit ? '저장하기' : '게시하기'}
         </button>
       </div>
 
       <div className="mx-auto mt-(--space-md) flex max-w-240 flex-col gap-(--space-sm) px-(--space-sm)">
         {message && (
-          <p role="alert" className={`${ERROR} type-caption rounded-(--radius-sm) border bg-(--point-error-bg) p-(--space-sm) text-(--point-error)`}>{message}</p>
+          <p
+            role="alert"
+            className={`${ERROR} type-caption rounded-(--radius-sm) border bg-(--point-error-bg) p-(--space-sm) text-(--point-error)`}
+          >
+            {message}
+          </p>
         )}
-        <section className={`${BOX} ${fieldErrors.categoryId || fieldErrors.workTypeId ? ERROR : ''}`}>
+        <section
+          className={`${BOX} ${fieldErrors.categoryId || fieldErrors.workTypeId ? ERROR : ''}`}
+        >
           <h2 className="type-subheading">카테고리 분류 (필수)</h2>
           {selects.map(({ key, label, items }) => (
             <div key={key}>
-              <label>{label}
-                <select className="input" aria-invalid={Boolean(fieldErrors[key])} value={values[key] ?? ''} onChange={(event) => updateValues({ [key]: event.target.value ? Number(event.target.value) : null })}>
+              <label>
+                {label}
+                <select
+                  className="input"
+                  aria-invalid={Boolean(fieldErrors[key])}
+                  value={values[key] ?? ''}
+                  onChange={(event) =>
+                    updateValues({ [key]: event.target.value ? Number(event.target.value) : null })
+                  }
+                >
                   <option value="">선택해 주세요</option>
-                  {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  {items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
                 </select>
               </label>
               {fieldErrors[key] && <p className="input-error-message">{fieldErrors[key][0]}</p>}
@@ -262,10 +320,22 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
 
         <section className={`${BOX} ${fieldErrors.title ? ERROR : ''}`}>
           <div className="flex justify-between">
-            <label className="type-subheading" htmlFor="title">제목 (필수)</label>
-            <span className="type-caption text-(--text-muted)">{values.title.length} / {MAX_TITLE_LENGTH}자</span>
+            <label className="type-subheading" htmlFor="title">
+              제목 (필수)
+            </label>
+            <span className="type-caption text-(--text-muted)">
+              {values.title.length} / {MAX_TITLE_LENGTH}자
+            </span>
           </div>
-          <input id="title" className="input" aria-invalid={Boolean(fieldErrors.title)} maxLength={MAX_TITLE_LENGTH} placeholder="포트폴리오 제목을 입력해 주세요 (예: 실시간 스터디 매칭 서비스 UX 설계)" value={values.title} onChange={(event) => updateValues({ title: event.target.value })} />
+          <input
+            id="title"
+            className="input"
+            aria-invalid={Boolean(fieldErrors.title)}
+            maxLength={MAX_TITLE_LENGTH}
+            placeholder="포트폴리오 제목을 입력해 주세요 (예: 실시간 스터디 매칭 서비스 UX 설계)"
+            value={values.title}
+            onChange={(event) => updateValues({ title: event.target.value })}
+          />
           {fieldErrors.title && <p className="input-error-message">{fieldErrors.title[0]}</p>}
         </section>
 
@@ -295,9 +365,20 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
         <fieldset className={BOX}>
           <legend className="type-subheading float-left">공개 범위</legend>
           {VISIBILITIES.map((item) => (
-            <label key={item.id} className={`flex gap-(--space-xs) rounded-(--radius-sm) p-(--space-sm) ${values.visibility === item.id ? 'bg-(--point-purple) text-(--text-inverse)' : ''}`}>
-              <input type="radio" name="visibility" checked={values.visibility === item.id} onChange={() => updateValues({ visibility: item.id })} />
-              <span>{item.label}<span className="type-caption block">{item.description}</span></span>
+            <label
+              key={item.id}
+              className={`flex gap-(--space-xs) rounded-(--radius-sm) p-(--space-sm) ${values.visibility === item.id ? 'bg-(--point-purple) text-(--text-inverse)' : ''}`}
+            >
+              <input
+                type="radio"
+                name="visibility"
+                checked={values.visibility === item.id}
+                onChange={() => updateValues({ visibility: item.id })}
+              />
+              <span>
+                {item.label}
+                <span className="type-caption block">{item.description}</span>
+              </span>
             </label>
           ))}
         </fieldset>
@@ -317,7 +398,14 @@ export function PostForm({ post, options, drafts, onReset }: PostFormProps & { o
           onDeleted={handleDraftDeleted}
         />
       )}
-      <LeaveDialog ref={leaveRef} isEdit={isEdit} isPending={isSaving} onDiscard={handleDiscard} onSave={handleLeaveSave} />
+      <Toast message={toast} />
+      <LeaveDialog
+        ref={leaveRef}
+        isEdit={isEdit}
+        isPending={isSaving}
+        onDiscard={handleDiscard}
+        onSave={handleLeaveSave}
+      />
     </div>
   );
 }

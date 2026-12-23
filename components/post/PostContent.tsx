@@ -45,13 +45,19 @@ function renderNode(node: ContentNode): ReactNode {
     case 'bulletList':
       return <ul>{children}</ul>;
     case 'orderedList':
-      return <ol start={typeof node.attrs?.start === 'number' ? node.attrs.start : 1}>{children}</ol>;
+      return (
+        <ol start={typeof node.attrs?.start === 'number' ? node.attrs.start : 1}>{children}</ol>
+      );
     case 'listItem':
       return <li>{children}</li>;
     case 'blockquote':
       return <blockquote>{children}</blockquote>;
     case 'codeBlock':
-      return <pre><code>{children}</code></pre>;
+      return (
+        <pre>
+          <code>{children}</code>
+        </pre>
+      );
     case 'hardBreak':
       return <br />;
     case 'horizontalRule':

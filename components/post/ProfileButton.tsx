@@ -19,10 +19,19 @@ export function ProfileButton({ profile, isMe }: ProfileButtonProps) {
 
   return (
     <>
-      <button type="button" aria-label="프로필 보기" className={`${AVATAR} cursor-pointer`} onClick={handleOpen}>
+      <button
+        type="button"
+        aria-label="프로필 보기"
+        className={`${AVATAR} cursor-pointer`}
+        onClick={handleOpen}
+      >
         프로필
       </button>
-      <dialog ref={dialogRef} aria-label="프로필" className="m-auto w-full max-w-147 rounded-(--radius-md) bg-(--bg-default) backdrop:bg-black/40">
+      <dialog
+        ref={dialogRef}
+        aria-label="프로필"
+        className="m-auto w-full max-w-147 rounded-(--radius-md) bg-(--bg-default) backdrop:bg-black/40"
+      >
         <div className="flex justify-end p-(--space-sm) pb-0">
           <button type="button" aria-label="닫기" className="cursor-pointer" onClick={handleClose}>
             <X className="size-4" />

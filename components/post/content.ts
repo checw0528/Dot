@@ -53,7 +53,8 @@ export function getTags(node: ContentNode | null): string[] {
 
 export function getTagError(node: ContentNode | null) {
   const tags = getTags(node);
-  if (tags.length > MAX_TAGS) return `태그는 최대 ${MAX_TAGS}개까지 쓸 수 있어요. (지금 ${tags.length}개)`;
+  if (tags.length > MAX_TAGS)
+    return `태그는 최대 ${MAX_TAGS}개까지 쓸 수 있어요. (지금 ${tags.length}개)`;
   const longTag = tags.find((tag) => tag.length > MAX_TAG_LENGTH);
   return longTag ? `태그는 ${MAX_TAG_LENGTH}자까지 쓸 수 있어요. (#${longTag})` : null;
 }

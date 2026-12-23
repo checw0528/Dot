@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 const KST_OFFSET_MINUTES = 9 * 60;
@@ -15,4 +15,8 @@ export function formatDate(date: string | number | Date): string {
 
 export function formatDateTime(date: string | number | Date): string {
   return format(toKst(date), 'yyyy.MM.dd a h:mm', { locale: ko });
+}
+
+export function formatRelative(date: string | number | Date): string {
+  return formatDistanceToNow(new Date(date), { addSuffix: true, locale: ko });
 }

@@ -47,7 +47,9 @@ export function EditorSection({
         />
         <p className="type-caption border-t border-(--border-default) px-(--space-sm) py-(--space-xs) text-(--text-muted)">
           태그 {tags.length} / {MAX_TAGS}개{' '}
-          <span className="text-(--point-functional)">{tags.map((tag) => `#${tag}`).join(' ')}</span>
+          <span className="text-(--point-functional)">
+            {tags.map((tag) => `#${tag}`).join(' ')}
+          </span>
         </p>
       </div>
       {error && <p className="input-error-message">{error}</p>}

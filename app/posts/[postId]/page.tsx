@@ -2,10 +2,13 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { getComments } from '@/components/comment/queries';
 import { Forbidden } from '@/components/common/Forbidden';
 import { PageLoading } from '@/components/common/PageLoading';
+import { getIsLiked } from '@/components/like/queries';
 import { PostDetail } from '@/components/post/PostDetail';
 import { getPostDetail, getRecentPosts, parsePostId } from '@/components/post/queries';
+import { getCurrentUser } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
 
 type PostPageProps = PageProps<'/posts/[postId]'>;
@@ -44,7 +47,20 @@ async function PostView({ params }: Pick<PostPageProps, 'params'>) {
   if (!postId) notFound();
   const post = await getPostDetail(postId);
   if (!post) return <Forbidden />;
-  const recentPosts = post.author?.deleted_at ? [] : await getRecentPosts(post.author_id);
+  const user = await getCurrentUser();
+  const [recentPosts, comments, isLiked] = await Promise.all([
+    post.author?.deleted_at ? [] : getRecentPosts(post.author_id),
+    getComments(postId, user),
+    getIsLiked(postId, user?.id),
+  ]);
 
-  return <PostDetail post={post} recentPosts={recentPosts} />;
+  return (
+    <PostDetail
+      post={post}
+      recentPosts={recentPosts}
+      comments={comments}
+      isLiked={isLiked}
+      isLoggedIn={user !== null}
+    />
+  );
 }

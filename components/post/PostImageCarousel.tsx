@@ -13,7 +13,6 @@ type PostImageCarouselProps = {
   postId: number;
   title: string;
   imageIds: string[];
-  isPublic: boolean;
   canPin: boolean;
   isPinned: boolean;
 };
@@ -22,7 +21,6 @@ export function PostImageCarousel({
   postId,
   title,
   imageIds,
-  isPublic,
   canPin,
   isPinned,
 }: PostImageCarouselProps) {
@@ -36,7 +34,7 @@ export function PostImageCarousel({
   return (
     <div className="pd-image">
       {imageId ? (
-        // 비공개 글의 이미지는 최적화 캐시에 남지 않도록 원본 주소로 불러옵니다.
+        // 비공개로 바꾸면 바로 막히도록, 최적화 캐시를 거치지 않고 매번 권한을 확인하는 주소로 불러옵니다.
         <Image
           key={imageId}
           src={ROUTES.image(imageId)}
@@ -44,7 +42,7 @@ export function PostImageCarousel({
           fill
           sizes="(max-width: 680px) 100vw, 680px"
           loading="eager"
-          unoptimized={!isPublic}
+          unoptimized
           className="object-contain"
         />
       ) : (
@@ -64,10 +62,20 @@ export function PostImageCarousel({
       )}
       {imageIds.length > 1 && (
         <>
-          <button type="button" aria-label="이전 이미지" className="pd-arrow" onClick={() => move(-1)}>
+          <button
+            type="button"
+            aria-label="이전 이미지"
+            className="pd-arrow"
+            onClick={() => move(-1)}
+          >
             <ChevronLeft size={14} />
           </button>
-          <button type="button" aria-label="다음 이미지" className="pd-arrow" onClick={() => move(1)}>
+          <button
+            type="button"
+            aria-label="다음 이미지"
+            className="pd-arrow"
+            onClick={() => move(1)}
+          >
             <ChevronRight size={14} />
           </button>
           <div className="pd-dots">
