@@ -1,3 +1,5 @@
+import type { NotificationItem } from '@/components/notification/types';
+
 export type Viewer =
   | { role: 'guest' }
   | {
@@ -5,4 +7,6 @@ export type Viewer =
       nickname: string;
       avatarUrl: string | null;
       hasNewNotification: boolean;
+      unreadNotificationCount: number;
+      notifications: NotificationItem[];
     };

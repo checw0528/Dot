@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { clsx } from 'clsx';
-import { Bell, ShieldUser, SquarePen } from 'lucide-react';
+import { ShieldUser, SquarePen } from 'lucide-react';
+
+import { NotificationMenu } from '@/components/notification/NotificationMenu';
 
 import { ROUTES } from './common-routes';
 import { ProfileImage } from './ProfileImage';
@@ -32,36 +33,28 @@ export function HeaderActions({ viewer }: HeaderActionsProps) {
         <span className="max-sm:hidden">Create a Portfolio</span>
       </Link>
 
+      <NotificationMenu
+        initialItems={viewer.notifications}
+        initialUnreadCount={viewer.unreadNotificationCount}
+      />
+
       {viewer.role === 'admin' ? (
         <Link href={ROUTES.admin} className="header__admin-button">
           <ShieldUser className="size-4" />
           Admin
         </Link>
       ) : (
-        <>
-          {/* TODO: 알림 창은 components/notification/에서 연결한다 (담당: 채찬욱) */}
-          <button
-            type="button"
-            aria-label={viewer.hasNewNotification ? '알림, 새 알림 있음' : '알림'}
-            className={clsx(
-              'header__noti mr-2 cursor-pointer',
-              viewer.hasNewNotification && 'header__noti--new',
-            )}
-          >
-            <Bell className="size-full" />
-          </button>
-          <Link
-            href={ROUTES.mypage}
-            aria-label="마이페이지"
-            className="header__avatar relative overflow-hidden"
-          >
-            {viewer.avatarUrl ? (
-              <ProfileImage src={viewer.avatarUrl} sizes="37px" />
-            ) : (
-              [...viewer.nickname][0]
-            )}
-          </Link>
-        </>
+        <Link
+          href={ROUTES.mypage}
+          aria-label="마이페이지"
+          className="header__avatar relative overflow-hidden"
+        >
+          {viewer.avatarUrl ? (
+            <ProfileImage src={viewer.avatarUrl} sizes="37px" />
+          ) : (
+            [...viewer.nickname][0]
+          )}
+        </Link>
       )}
     </div>
   );
