@@ -9,7 +9,7 @@ import { removeImage, swapImages } from '@/components/common/editor/image-comman
 import { formatDateTime } from '@/lib/date';
 import { ROUTES } from '@/lib/routes';
 
-import { deletePost, savePost } from './actions';
+import { discardAutoDraft, savePost } from './actions';
 import { DraftDialog } from './DraftDialog';
 import { EditorSection } from './EditorSection';
 import { ImageSection } from './ImageSection';
@@ -192,7 +192,7 @@ export function PostForm({
     setIsSaving(true);
     try {
       if (postId && isAutoDraft) {
-        await deletePost(postId);
+        await discardAutoDraft(postId);
       } else if (postId && postImages.unsavedIds.length > 0) {
         await fetch(ROUTES.postImages, {
           method: 'DELETE',

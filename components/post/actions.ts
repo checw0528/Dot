@@ -205,6 +205,25 @@ export async function deletePost(postId: number): Promise<ActionResult> {
   return { ok: true };
 }
 
+// 이미지를 올리느라 자동으로 만든 빈 글만 지웁니다. 다른 탭에서 이어 쓰고 저장한 글이면 남겨 둡니다.
+export async function discardAutoDraft(postId: number): Promise<ActionResult> {
+  if (!idSchema.safeParse(postId).success) return { ok: false, message: '게시글을 찾지 못했어요.' };
+  const supabase = await createClient();
+  const { data: emptyDraft, error } = await supabase
+    .from('posts')
+    .select('id')
+    .eq('id', postId)
+    .eq('status', 'draft')
+    .is('title', null)
+    .is('content', null)
+    .maybeSingle();
+  if (error) {
+    console.error('[discardAutoDraft]', error);
+    return { ok: false, message: '임시저장 글을 확인하지 못했어요.' };
+  }
+  return emptyDraft ? deletePost(postId) : { ok: true };
+}
+
 export async function togglePin(postId: number): Promise<ActionResult<{ isPinned: boolean }>> {
   if (!idSchema.safeParse(postId).success) return { ok: false, message: '게시글을 찾지 못했어요.' };
   if (!(await getCurrentUser())) return LOGIN_REQUIRED;
