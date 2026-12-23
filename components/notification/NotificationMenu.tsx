@@ -2,7 +2,6 @@
 
 import { clsx } from 'clsx';
 import {
-  Bell,
   CalendarClock,
   CheckCheck,
   CornerDownRight,
@@ -19,11 +18,13 @@ import {
   markNotificationRead,
   refreshNotifications,
 } from './actions';
+import { BellIcon } from './BellIcon';
 import type { NotificationItem, NotificationType } from './types';
 
 type NotificationMenuProps = {
   initialItems: NotificationItem[];
   initialUnreadCount: number;
+  isAdminHeader?: boolean; // 관리자 헤더는 종 위치가 달라서 간격과 알림 창 위치를 따로 맞춘다
 };
 
 function NotificationIcon({ type }: { type: NotificationType }) {
@@ -58,6 +59,7 @@ function getTypeLabel(type: NotificationType) {
 export function NotificationMenu({
   initialItems,
   initialUnreadCount,
+  isAdminHeader = false,
 }: NotificationMenuProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -185,7 +187,10 @@ export function NotificationMenu({
   const badgeText = unreadCount > 99 ? '99+' : String(unreadCount);
 
   return (
-    <div ref={containerRef} className="relative flex items-center">
+    <div
+      ref={containerRef}
+      className={clsx('relative flex items-center', isAdminHeader && 'mr-3 shrink-0')}
+    >
       <button
         type="button"
         onClick={handleToggle}
@@ -195,11 +200,11 @@ export function NotificationMenu({
         aria-label={unreadCount > 0 ? `알림, 읽지 않은 알림 ${unreadCount}개` : '알림'}
         className="header__noti relative mr-2 flex cursor-pointer items-center justify-center"
       >
-        <Bell className="size-full text-(--text-default)" />
+        <BellIcon className="size-full text-[#1A1C1B]" />
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -right-2.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-(--radius-pill) bg-(--raw-noti) px-1 text-[10px] leading-none font-bold text-(--text-inverse)"
+            className="absolute -top-1 left-4 flex h-4.5 min-w-4.5 items-center justify-center rounded-(--radius-pill) bg-(--raw-noti) px-1 text-[10px] leading-none font-bold text-(--text-inverse)"
           >
             {badgeText}
           </span>
@@ -211,7 +216,10 @@ export function NotificationMenu({
           id={panelId}
           role="dialog"
           aria-label="알림 목록"
-          className="absolute top-full right-0 z-50 mt-3 w-[min(calc(100vw-32px),360px)] overflow-hidden rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) shadow-lg"
+          className={clsx(
+            'absolute top-full right-0 z-50 mt-3 w-[min(calc(100vw-32px),360px)] overflow-hidden rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) shadow-lg',
+            isAdminHeader && 'max-md:fixed max-md:top-12 max-md:right-4', // 좁은 화면에서 왼쪽이 잘리지 않게
+          )}
         >
           <header className="flex items-center justify-between border-b border-(--border-default) px-(--space-sm) py-3">
             <div className="flex items-center gap-2">
@@ -245,7 +253,7 @@ export function NotificationMenu({
           <div className="max-h-96 overflow-y-auto">
             {items.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1 px-(--space-sm) py-10 text-center">
-                <Bell className="size-6 text-(--text-muted)" />
+                <BellIcon className="size-6 text-(--text-muted)" />
                 <p className="text-(length:--fs-body-sub) text-(--text-sub)">
                   {isRefreshing ? '알림을 불러오는 중이에요...' : '도착한 알림이 없어요.'}
                 </p>

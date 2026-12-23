@@ -162,7 +162,10 @@
   .header--admin .header__nav { margin-right: var(--space-sm); }
   .header--admin .header__search { min-width: 0; }
   .header--admin .header__nav,
-  .header--admin .header__actions { flex-shrink: 0; white-space: nowrap; }
+  .header--admin .header__actions { flex-shrink: 0; }
+  .header--admin .header__link,
+  .header--admin .header__button,
+  .header--admin .header__admin-button { white-space: nowrap; }
 }
 .header__admin-button {
   display: inline-flex;
