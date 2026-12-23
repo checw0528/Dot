@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 
 import type { Database } from '@/types/database.types';
 
@@ -13,6 +14,8 @@ export async function createClient() {
     );
   }
 
+  // partialPrefetching 환경에서 Supabase 세션 만료 확인 시 Date.now() 프리렌더 오류를 방지합니다.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
