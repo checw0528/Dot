@@ -10,11 +10,13 @@ type CalendarCellProps = {
   day: CalendarDay;
   today: string;
   schedules: Schedule[];
-  onSelect: (schedule: Schedule) => void;
+  onSelect: (schedules: Schedule[]) => void;
 };
 
 export function CalendarCell({ day, today, schedules, onSelect }: CalendarCellProps) {
   const isToday = day.date === today;
+  const schedule = schedules.find(({ isCompleted }) => !isCompleted) ?? schedules[0];
+  const moreCount = schedules.length - 1;
 
   return (
     <div
@@ -34,17 +36,28 @@ export function CalendarCell({ day, today, schedules, onSelect }: CalendarCellPr
       >
         {day.isCurrentMonth ? day.day : `${day.month}/${day.day}`}
       </span>
-      {schedules.slice(0, 1).map((schedule) => (
+      {schedule && (
         <button
-          key={schedule.id}
           type="button"
-          aria-label={`${schedule.title} 일정 수정`}
-          onClick={() => onSelect(schedule)}
-          className="flex cursor-pointer self-end max-sm:-mx-1"
+          aria-label={
+            moreCount > 0
+              ? `${day.month}월 ${day.day}일 일정 ${schedules.length}개 보기`
+              : `${schedule.title} 일정 수정`
+          }
+          onClick={() => onSelect(schedules)}
+          className="flex cursor-pointer items-center gap-0.5 self-end max-sm:-mx-1"
         >
-          <DdayBadge daysLeft={getDaysLeft(schedule.date, today)} />
+          {moreCount > 0 && (
+            <span className="text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
+              +{moreCount}
+            </span>
+          )}
+          <DdayBadge
+            daysLeft={getDaysLeft(schedule.date, today)}
+            isCompleted={schedule.isCompleted}
+          />
         </button>
-      ))}
+      )}
     </div>
   );
 }

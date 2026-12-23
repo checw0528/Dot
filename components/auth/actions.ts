@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 
 import { getAuthErrorMessage } from './auth-errors';
 import { ROUTES } from './auth-routes';
+import { getCurrentUser } from './get-current-user';
 import { loginSchema, NICKNAME_ERROR, nicknameSchema, signupSchema } from './schemas';
 
 import type { ActionResult } from './types';
@@ -85,9 +86,7 @@ export async function checkNickname(nickname: string): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   const { data: isAvailable, error } = await supabase.rpc('check_nickname_available', {
     p_nickname: parsed.data,
     p_exclude_user_id: user?.id, // 프로필 수정에서는 지금 내 닉네임을 그대로 써도 된다

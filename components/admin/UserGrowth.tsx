@@ -44,7 +44,7 @@ export function UserGrowth({ userName }: UserGrowthProps) {
       <TimelineSection />
 
       <div className="grid gap-(--space-lg) xl:grid-cols-2">
-        <ScheduleCalendar schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
+        <ScheduleCalendar isMock schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
         <UserSchedules schedules={MOCK_SCHEDULES} today={MOCK_TODAY} />
       </div>
     </main>

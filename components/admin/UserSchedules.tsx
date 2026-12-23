@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 
-import { getDaysLeft } from '@/components/schedule/calendar';
-import { DdayBadge } from '@/components/schedule/DdayBadge';
 import { ScheduleModal } from '@/components/schedule/ScheduleModal';
+import { ScheduleSummary } from '@/components/schedule/ScheduleSummary';
 
 import type { Schedule } from '@/components/schedule/types';
 
@@ -25,18 +24,7 @@ export function UserSchedules({ schedules, today }: UserSchedulesProps) {
             key={schedule.id}
             className="flex min-h-20 gap-(--space-xs) rounded-(--radius-sm) bg-(--bg-sub) px-(--space-md) py-(--space-sm)"
           >
-            <DdayBadge daysLeft={getDaysLeft(schedule.date, today)} />
-            <div className="flex flex-1 flex-col gap-0.5">
-              <p className="text-(length:--fs-body-sub) leading-4.5">
-                <span className={schedule.notice ? 'font-bold' : 'font-medium'}>
-                  {schedule.title}
-                </span>{' '}
-                {schedule.notice}
-              </p>
-              <p className="text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
-                {schedule.noticeTime}
-              </p>
-            </div>
+            <ScheduleSummary schedule={schedule} today={today} />
             <div className="flex shrink-0 items-end gap-(--space-xs) text-(length:--fs-caption) leading-4 font-medium">
               <button
                 type="button"
@@ -56,6 +44,7 @@ export function UserSchedules({ schedules, today }: UserSchedulesProps) {
         <ScheduleModal
           schedule={editingSchedule}
           today={today}
+          isMock
           onClose={() => setEditingSchedule(null)}
         />
       )}

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { connection } from 'next/server';
 
+import { getCurrentUser } from '@/components/auth/get-current-user';
 import { createClient } from '@/lib/supabase/server';
 
 import { getProfileAssetUrl } from './profile-asset';
@@ -12,9 +13,7 @@ import type { Viewer } from './types';
 export async function getViewer(): Promise<Viewer> {
   await connection(); // 로그인 정보는 사람마다 다르므로 미리 만들어 두지 않고 요청이 올 때 읽는다
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser(); // 비로그인도 error로 오기 때문에 user만 본다
+  const user = await getCurrentUser(supabase);
   if (!user) return { role: 'guest' };
 
   const { data: profile, error } = await supabase

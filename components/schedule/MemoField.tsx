@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 
+import { MAX_MEMO_LENGTH } from './schemas';
+
 type MemoFieldProps = {
   defaultMemo: string;
 };
-
-const MAX_MEMO_LENGTH = 100;
 
 export function MemoField({ defaultMemo }: MemoFieldProps) {
   const [memo, setMemo] = useState(defaultMemo);

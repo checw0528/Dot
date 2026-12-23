@@ -1,27 +1,108 @@
-import { Check, ClipboardList, Trash2, X } from 'lucide-react';
+'use client';
 
+import { startTransition, useActionState, useState, useTransition } from 'react';
+import { ClipboardList, Trash2, X } from 'lucide-react';
+import { z } from 'zod';
+
+import { FieldError } from '@/components/auth/FieldError';
 import { Modal } from '@/components/mypage/Modal';
 
+import { deleteSchedule, saveSchedule } from './actions';
+import { CompletedField } from './CompletedField';
 import { DateField } from './DateField';
 import { MemoField } from './MemoField';
+import { MAX_TITLE_LENGTH, scheduleSchema } from './schemas';
+import { TypeField } from './TypeField';
 
-import type { Schedule, ScheduleType } from './types';
+import type { ChangeEvent, SubmitEvent } from 'react';
+import type { ActionResult } from '@/components/auth/types';
+import type { Schedule, ScheduleFieldErrors } from './types';
 
 type ScheduleModalProps = {
   schedule: Schedule | null; // null이면 새 일정 등록
   today: string;
+  isMock?: boolean;
   onClose: () => void;
+  onDone?: (message: string) => void; // 저장이나 삭제가 끝났을 때 보여줄 알림
 };
 
-const SCHEDULE_TYPES: ScheduleType[] = ['공모전', '자격증', '면접', '기타'];
+export function ScheduleModal({
+  schedule,
+  today,
+  isMock = false,
+  onClose,
+  onDone,
+}: ScheduleModalProps) {
+  const [fieldErrors, setFieldErrors] = useState<ScheduleFieldErrors>({});
+  const [isDeleteAsked, setIsDeleteAsked] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [result, submitAction, isSaving] = useActionState(submitSchedule, null);
+  const [isDeleting, startDeleting] = useTransition();
 
-// 퍼블리싱 단계: 저장과 삭제를 눌러도 창만 닫힌다
-export function ScheduleModal({ schedule, today, onClose }: ScheduleModalProps) {
   const title = schedule ? '일정 수정' : '일정 등록';
+  const isPending = isSaving || isDeleting;
+  const saveError = result?.ok === false && !result.fieldErrors ? result.message : '';
+
+  async function submitSchedule(prev: ActionResult | null, formData: FormData) {
+    const nextResult = await saveSchedule(prev, formData);
+    if (nextResult.ok) {
+      onClose();
+      onDone?.(schedule ? '일정을 저장했어요.' : '일정을 등록했어요.');
+    } else {
+      setFieldErrors(nextResult.fieldErrors ?? {});
+    }
+    return nextResult;
+  }
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    if (schedule) formData.set('id', String(schedule.id));
+    const parsed = scheduleSchema.safeParse(Object.fromEntries(formData));
+    setFieldErrors(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors);
+    if (!parsed.success) return;
+
+    setDeleteError('');
+    if (isMock) onClose();
+    else startTransition(() => submitAction(formData));
+  };
+
+  const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
+    const { name } = event.target;
+    setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  // 실수로 지우지 않게 한 번 더 눌러야 삭제한다
+  const handleDelete = () => {
+    if (!schedule) return;
+    if (!isDeleteAsked) {
+      setIsDeleteAsked(true);
+      return;
+    }
+    if (isMock) {
+      onClose();
+      return;
+    }
+    startDeleting(async () => {
+      const deleteResult = await deleteSchedule(schedule.id);
+      if (deleteResult.ok) {
+        onClose();
+        onDone?.('일정을 삭제했어요.');
+      } else {
+        setDeleteError(deleteResult.message);
+      }
+    });
+  };
 
   return (
     <Modal label={title} onClose={onClose} className="max-w-128 rounded-2xl">
-      <form className="flex flex-col gap-(--space-sm) p-(--space-md) text-(length:--fs-body-sub)">
+      <form
+        method="post"
+        noValidate
+        onSubmit={handleSubmit}
+        onChange={handleChange}
+        className="flex flex-col gap-(--space-sm) p-(--space-md) text-(length:--fs-body-sub)"
+      >
         <header className="flex items-start justify-between border-b border-(--border-default) pb-3">
           <h2 className="flex items-center gap-1 text-(length:--fs-h3) leading-7 font-medium">
             <ClipboardList className="size-5" />
@@ -46,64 +127,42 @@ export function ScheduleModal({ schedule, today, onClose }: ScheduleModalProps) 
             type="text"
             defaultValue={schedule?.title}
             placeholder="예: 14회 UX/UI 공모전"
-            className="input"
+            maxLength={MAX_TITLE_LENGTH}
+            aria-invalid={fieldErrors.title ? true : undefined}
+            aria-describedby={fieldErrors.title ? 'title-error' : undefined}
+            className="input aria-invalid:bg-(--point-error-bg)!"
           />
+          <FieldError id="title-error" message={fieldErrors.title?.[0]} />
         </label>
 
-        <DateField defaultDate={schedule?.date ?? ''} today={today} />
+        <DateField
+          defaultDate={schedule?.date ?? ''}
+          today={today}
+          errorMessage={fieldErrors.date?.[0]}
+          onChange={() => setFieldErrors((prev) => ({ ...prev, date: undefined }))}
+        />
 
-        <fieldset>
-          <legend className="mb-1.5 leading-4.5 font-bold">
-            유형 <span className="text-(--point-error)">*</span>
-          </legend>
-          <div className="flex flex-wrap gap-1 text-(length:--fs-caption) leading-4 font-medium">
-            {SCHEDULE_TYPES.map((type) => (
-              <label
-                key={type}
-                className="flex h-7.5 cursor-pointer items-center rounded-(--radius-pill) border border-(--border-default) bg-(--bg-sub) px-3 text-(--text-sub) has-checked:border-(--bg-strong) has-checked:bg-(--bg-strong) has-checked:text-(--text-inverse) has-focus-visible:outline-2 has-focus-visible:outline-(--point-purple)"
-              >
-                <input
-                  type="radio"
-                  name="type"
-                  value={type}
-                  defaultChecked={type === (schedule?.type ?? '공모전')}
-                  className="sr-only"
-                />
-                {type}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <TypeField defaultType={schedule?.type ?? 'contest'} />
 
         <MemoField defaultMemo={schedule?.memo ?? ''} />
 
-        <label className="flex cursor-pointer items-center gap-(--space-xs) rounded-(--radius-md) border border-(--border-default) bg-(--bg-sub) px-3 py-(--space-xs) leading-4.5">
-          <span className="relative flex">
-            <input
-              type="checkbox"
-              name="isDone"
-              defaultChecked={schedule?.isDone}
-              className="peer size-4 cursor-pointer appearance-none rounded-(--radius-pill) border border-(--border-default) bg-(--bg-default) checked:border-(--bg-strong) checked:bg-(--bg-strong)"
-            />
-            <Check className="pointer-events-none absolute hidden size-4 p-0.5 text-(--text-inverse) peer-checked:block" />
-          </span>
-          <span className="flex flex-col">
-            <span className="font-bold">완료 처리</span>
-            <span className="text-(length:--fs-caption) text-(--text-sub)">
-              체크하면 디데이 목록에 &apos;완료&apos; 상태로 표시돼요.
-            </span>
-          </span>
-        </label>
+        <CompletedField defaultChecked={schedule?.isCompleted ?? false} />
+
+        <FieldError
+          id="schedule-error"
+          message={isPending ? undefined : deleteError || saveError}
+        />
 
         <footer className="flex items-center justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-xs) font-bold">
           {schedule && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleDelete}
+              disabled={isPending}
               className="mr-auto flex h-8.5 cursor-pointer items-center gap-1 px-3 text-(--point-error)"
             >
               <Trash2 className="size-4" />
-              일정 삭제
+              {isDeleteAsked ? '한 번 더 누르면 삭제돼요' : '일정 삭제'}
             </button>
           )}
           <button
@@ -114,11 +173,11 @@ export function ScheduleModal({ schedule, today, onClose }: ScheduleModalProps) 
             취소
           </button>
           <button
-            type="button"
-            onClick={onClose}
-            className="h-10.5 cursor-pointer rounded-lg bg-(--bg-strong) px-(--space-sm) text-(--text-inverse)"
+            type="submit"
+            disabled={isPending}
+            className="h-10.5 cursor-pointer rounded-lg bg-(--bg-strong) px-(--space-sm) text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
           >
-            일정 저장
+            {isSaving ? '저장하는 중이에요' : '일정 저장'}
           </button>
         </footer>
       </form>

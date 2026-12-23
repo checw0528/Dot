@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { clsx } from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { useToast } from '@/components/common/useToast';
+
 import { getCalendarDays, getMovedMonth, toYearMonth, WEEKDAYS } from './calendar';
 import { CalendarCell } from './CalendarCell';
+import { DaySchedulesModal } from './DaySchedulesModal';
 import { ScheduleModal } from './ScheduleModal';
 
 import type { Schedule } from './types';
@@ -13,15 +16,30 @@ import type { Schedule } from './types';
 type ScheduleCalendarProps = {
   schedules: Schedule[];
   today: string;
+  isMock?: boolean; // 가짜 데이터 화면(관리자)에서는 저장하지 않는다
 };
 
 const ARROW_CLASS =
   'absolute top-1/2 max-sm:top-96 z-10 flex size-9 cursor-pointer items-center justify-center rounded-(--radius-pill) border border-(--border-default) bg-(--bg-default)';
 
-export function ScheduleCalendar({ schedules, today }: ScheduleCalendarProps) {
+export function ScheduleCalendar({ schedules, today, isMock }: ScheduleCalendarProps) {
   const [yearMonth, setYearMonth] = useState(() => toYearMonth(today));
   const [isCreating, setIsCreating] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
+
+  const [choosingSchedules, setChoosingSchedules] = useState<Schedule[]>([]);
+
+  const { toast, showToast } = useToast();
+
+  const handleCellSelect = (daySchedules: Schedule[]) => {
+    if (daySchedules.length === 1) setEditingSchedule(daySchedules[0]);
+    else setChoosingSchedules(daySchedules);
+  };
+
+  const handleScheduleChoose = (schedule: Schedule) => {
+    setChoosingSchedules([]);
+    setEditingSchedule(schedule);
+  };
 
   const handleModalClose = () => {
     setIsCreating(false);
@@ -60,7 +78,7 @@ export function ScheduleCalendar({ schedules, today }: ScheduleCalendarProps) {
               day={day}
               today={today}
               schedules={schedules.filter((schedule) => schedule.date === day.date)}
-              onSelect={setEditingSchedule}
+              onSelect={handleCellSelect}
             />
           ))}
         </div>
@@ -84,8 +102,23 @@ export function ScheduleCalendar({ schedules, today }: ScheduleCalendarProps) {
       </button>
 
       {(isCreating || editingSchedule) && (
-        <ScheduleModal schedule={editingSchedule} today={today} onClose={handleModalClose} />
+        <ScheduleModal
+          schedule={editingSchedule}
+          today={today}
+          isMock={isMock}
+          onClose={handleModalClose}
+          onDone={showToast}
+        />
       )}
+      {choosingSchedules.length > 0 && (
+        <DaySchedulesModal
+          schedules={choosingSchedules}
+          today={today}
+          onSelect={handleScheduleChoose}
+          onClose={() => setChoosingSchedules([])}
+        />
+      )}
+      {toast}
     </section>
   );
 }

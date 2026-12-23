@@ -1,3 +1,5 @@
+import type { Schedule } from './types';
+
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export type YearMonth = { year: number; month: number }; // month는 1~12
@@ -42,4 +44,27 @@ export function getCalendarDays({ year, month }: YearMonth): CalendarDay[] {
 
 export function getDaysLeft(date: string, today: string) {
   return Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
+}
+
+// 서버는 UTC로 돌기 때문에 한국 시간 기준으로 오늘 날짜를 만든다 (YYYY-MM-DD)
+// TODO: lib/date.ts가 만들어지면 옮긴다
+export function getTodayInKorea() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+// 오늘부터의 일정. 남은 일정을 먼저, 완료한 일정을 뒤에 둔다
+export function getUpcomingSchedules(schedules: Schedule[], today: string) {
+  const upcoming = schedules.filter(({ date }) => date >= today);
+  return [
+    ...upcoming.filter(({ isCompleted }) => !isCompleted),
+    ...upcoming.filter(({ isCompleted }) => isCompleted),
+  ];
+}
+
+export function getScheduleNotice({ date, type, isCompleted }: Schedule, today: string) {
+  const daysLeft = getDaysLeft(date, today);
+  if (isCompleted || daysLeft <= 0) return '';
+  return type === 'contest' || type === 'certificate'
+    ? `마감이 ${daysLeft}일 남았어요!`
+    : `일정까지 ${daysLeft}일 남았어요.`;
 }
