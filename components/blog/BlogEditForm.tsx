@@ -301,7 +301,7 @@ export function BlogEditForm({ ownerId, nickname, profile, isReadable }: BlogEdi
           <div className="dtb-two">
             {input('namecardName', '이름', '이름 또는 닉네임을 적어주세요 (예: 김서연)', 'dtb-lg')}
             {input('namecardHandle', '아이디', '@아이디를 적어주세요 (예: @seoyeon_ux)')}
-            {input('namecardEducation', '전공 · 학과', '학교, 전공 및 학년/소속을 적어주세요')}
+            {input('namecardEducation', '학력 · 학과', '학교, 전공 및 학년/소속을 적어주세요')}
             {input('namecardTargetJob', '희망 직무 · 목표', '목표 직무나 희망 분야를 적어주세요')}
           </div>
           <div className="dtb-head" style={{ margin: '28px 0 8px' }}>
