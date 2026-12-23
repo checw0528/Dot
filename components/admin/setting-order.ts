@@ -1,39 +1,33 @@
 type Ordered = { id: number; sortOrder: number };
 
-export type MoveDirection = -1 | 1; // -1은 위로, 1은 아래로
+export const byOrder = (a: Ordered, b: Ordered) =>
+  a.sortOrder - b.sortOrder || Math.abs(a.id) - Math.abs(b.id);
 
-export const byOrder = (a: Ordered, b: Ordered) => a.sortOrder - b.sortOrder || a.id - b.id;
-
-// 고친 값을 덮어쓴 뒤 순서대로 늘어놓는다. 그사이 삭제된 항목의 고친 값은 버린다
-export function applyChanges<Item extends Ordered>(items: Item[], changed: Item[]): Item[] {
-  return items.map((item) => changed.find(({ id }) => id === item.id) ?? item).sort(byOrder);
-}
-
-// 화면에 보이는 두 항목의 자리를 바꾸고, 순서가 달라진 항목만 돌려준다.
-// 보통은 두 항목의 순서 값만 맞바꾸고, 값이 같으면 전체 순서를 1부터 다시 매긴다
+// 화면에 보이는 항목 하나를 toIndex 자리로 옮기고, 순서 값이 달라진 항목만 돌려준다.
+// 보통은 보이는 항목들의 순서 값만 다시 나누고, 같은 값이 섞여 있으면 전체를 1부터 다시 매긴다
 export function getMovedItems<Item extends Ordered>(
   allItems: Item[],
   visibleItems: Item[],
   id: number,
-  direction: MoveDirection,
+  toIndex: number,
 ): Item[] {
-  const index = visibleItems.findIndex((item) => item.id === id);
-  const item = visibleItems[index];
-  const neighbor = visibleItems[index + direction];
-  if (!item || !neighbor) return [];
+  const item = visibleItems.find((visible) => visible.id === id);
+  if (!item) return [];
+  const moved = visibleItems.filter((visible) => visible.id !== id);
+  moved.splice(toIndex, 0, item);
 
-  if (item.sortOrder !== neighbor.sortOrder) {
-    return [
-      { ...item, sortOrder: neighbor.sortOrder },
-      { ...neighbor, sortOrder: item.sortOrder },
-    ];
+  const slots = visibleItems.map(({ sortOrder }) => sortOrder).sort((a, b) => a - b);
+  const isUnique = new Set(allItems.map(({ sortOrder }) => sortOrder)).size === allItems.length;
+  let ordered = moved.map((other, i) => ({ ...other, sortOrder: slots[i] }));
+  if (!isUnique) {
+    const visibleIds = new Set(visibleItems.map((visible) => visible.id));
+    let next = 0;
+    ordered = [...allItems]
+      .sort(byOrder)
+      .map((other) => (visibleIds.has(other.id) ? moved[next++] : other))
+      .map((other, i) => ({ ...other, sortOrder: i + 1 }));
   }
-
-  const swapped = [...allItems].sort(byOrder).map((other) => {
-    if (other.id === item.id) return neighbor;
-    return other.id === neighbor.id ? item : other;
-  });
-  return swapped
-    .map((other, i) => ({ ...other, sortOrder: i + 1 }))
-    .filter((other) => allItems.find(({ id }) => id === other.id)?.sortOrder !== other.sortOrder);
+  return ordered.filter(
+    (other) => allItems.find((saved) => saved.id === other.id)?.sortOrder !== other.sortOrder,
+  );
 }

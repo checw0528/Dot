@@ -11,6 +11,7 @@ export const MAX_SLUG_LENGTH = 50;
 export const userIdSchema = z.uuid();
 export const idSchema = z.number().int().positive();
 export const roleSchema = z.enum(['user', 'admin']);
+export const deleteTargetSchema = z.enum(['category', 'workType', 'tool']);
 export const visibilitySchema = z.enum(['public', 'private']);
 
 export const suspensionSchema = z.object({
@@ -43,13 +44,7 @@ export const toolSchema = z.object({
 
 export type ToolInput = z.infer<typeof toolSchema>;
 
-export const toolChangesSchema = z.array(toolSchema.extend({ id: idSchema }));
-
-export type ToolChange = z.infer<typeof toolChangesSchema>[number];
-
 // 카테고리와 작업 유형
-export const settingTargetSchema = z.enum(['category', 'workType']);
-
 const settingNameSchema = z
   .string()
   .trim()
@@ -72,11 +67,30 @@ export const newSettingSchema = z.object({
 
 export type NewSettingInput = z.infer<typeof newSettingSchema>;
 
-export const settingChangesSchema = z.array(
-  z.object({ id: idSchema, name: settingNameSchema, sortOrder: z.number().int().positive() }),
-);
+// 저장하지 않은 변경 내용. 새 항목은 음수 id로 구분한다
+const newIdSchema = z.number().int().negative();
+const sortOrderSchema = z.number().int().positive();
+const removedSchema = z.array(z.object({ id: idSchema, name: z.string() }));
 
-export type SettingChange = z.infer<typeof settingChangesSchema>[number];
+const settingChangesSchema = z.object({
+  removed: removedSchema,
+  changed: z.array(z.object({ id: idSchema, name: settingNameSchema, sortOrder: sortOrderSchema })),
+  added: z.array(newSettingSchema.extend({ id: newIdSchema, sortOrder: sortOrderSchema })),
+});
+
+export type SettingChangeSet = z.infer<typeof settingChangesSchema>;
+
+export const categorySettingsSchema = z.object({
+  category: settingChangesSchema,
+  workType: settingChangesSchema,
+  tool: z.object({
+    removed: removedSchema,
+    changed: z.array(toolSchema.extend({ id: idSchema })),
+    added: z.array(toolSchema.extend({ id: newIdSchema })),
+  }),
+});
+
+export type CategorySettingsInput = z.infer<typeof categorySettingsSchema>;
 
 // admin_search_all이 돌려주는 JSON
 export const searchResponseSchema = z.object({

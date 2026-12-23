@@ -8,9 +8,15 @@ import type { Setting, Tool } from './types';
 
 type CategorySettings = { categories: Setting[]; workTypes: Setting[]; tools: Tool[] };
 
-const toSetting = (row: { id: number; name: string; sort_order: number }): Setting => ({
+const toSetting = (row: {
+  id: number;
+  name: string;
+  slug: string;
+  sort_order: number;
+}): Setting => ({
   id: row.id,
   name: row.name,
+  slug: row.slug,
   sortOrder: row.sort_order,
 });
 
@@ -21,8 +27,16 @@ export async function getCategorySettings(): Promise<CategorySettings | null> {
 
   const { supabase } = admin;
   const [categories, workTypes, tools] = await Promise.all([
-    supabase.from('categories').select('id, name, sort_order').order('sort_order').order('id'),
-    supabase.from('work_types').select('id, name, sort_order').order('sort_order').order('id'),
+    supabase
+      .from('categories')
+      .select('id, name, slug, sort_order')
+      .order('sort_order')
+      .order('id'),
+    supabase
+      .from('work_types')
+      .select('id, name, slug, sort_order')
+      .order('sort_order')
+      .order('id'),
     supabase
       .from('tools')
       .select('id, name, is_active, sort_order, category_tools(category_id)')

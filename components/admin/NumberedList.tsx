@@ -1,38 +1,32 @@
 'use client';
 
 import { useState } from 'react';
+import { clsx } from 'clsx';
 import { Plus, X } from 'lucide-react';
 
-import { MoveButtons } from './MoveButtons';
+import { DragHandle } from './DragHandle';
 import { NewSettingForm } from './NewSettingForm';
 import { MAX_SETTING_NAME_LENGTH } from './schemas';
 import { SettingNameInput } from './SettingNameInput';
+import { useDragSort } from './useDragSort';
 
-import type { MoveDirection } from './setting-order';
-import type { Setting, SettingTarget } from './types';
+import type { Setting } from './types';
+import type { SettingChanges } from './useSettingChanges';
 
 type NumberedListProps = {
   title: string;
-  target: SettingTarget;
-  items: Setting[]; // 고친 내용이 있으면 고친 값
-  changedItems: Setting[];
+  changes: SettingChanges<Setting>;
   getNote?: (item: Setting) => string;
-  onChange: (item: Setting) => void;
-  onMove: (id: number, direction: MoveDirection) => void;
   onDelete: (item: Setting) => void;
 };
 
-export function NumberedList({
-  title,
-  target,
-  items,
-  changedItems,
-  getNote,
-  onChange,
-  onMove,
-  onDelete,
-}: NumberedListProps) {
+export function NumberedList({ title, changes, getNote, onDelete }: NumberedListProps) {
+  const { items, unsavedIds } = changes;
   const [isAdding, setIsAdding] = useState(false);
+  const { listRef, draggingId, getHandleProps, getRowStyle } = useDragSort<HTMLOListElement>(
+    items.map(({ id }) => id),
+    changes.move,
+  );
 
   return (
     <section className="flex flex-col gap-3 p-5 max-md:px-0">
@@ -53,42 +47,41 @@ export function NumberedList({
           {title} 추가
         </button>
       </header>
-      <ol className="flex flex-col gap-1">
+      <ol ref={listRef} className="flex flex-col">
         {items.map((item, i) => (
-          <li
-            key={item.id}
-            className="flex h-10.5 items-center gap-(--space-xs) rounded-lg border border-(--border-default) px-3 text-(length:--fs-caption) leading-4 font-medium"
-          >
-            <MoveButtons
-              name={item.name}
-              isFirst={i === 0}
-              isLast={i === items.length - 1}
-              onMove={(direction) => onMove(item.id, direction)}
-            />
-            <span className="w-6 text-center">{String(i + 1).padStart(2, '0')}</span>
-            <SettingNameInput
-              id={i + 1}
-              name={item.name}
-              maxLength={MAX_SETTING_NAME_LENGTH}
-              isChanged={changedItems.some(({ id }) => id === item.id)}
-              onChange={(name) => onChange({ ...item, name })}
-            />
-            <span className="shrink-0 text-(--text-muted)">{getNote?.(item)}</span>
-            <button
-              type="button"
-              aria-label={`${item.name} 삭제`}
-              onClick={() => onDelete(item)}
-              className="flex size-6 shrink-0 cursor-pointer items-center justify-center text-(--text-muted) hover:text-(--point-error)"
+          <li key={item.id} style={getRowStyle(item.id)} className="pb-1">
+            <div
+              className={clsx(
+                'flex h-10.5 items-center gap-1 rounded-lg border border-(--border-default) bg-(--bg-default) pr-3 pl-1 text-(length:--fs-caption) leading-4 font-medium',
+                draggingId === item.id && 'shadow-lg',
+              )}
             >
-              <X className="size-3.5" />
-            </button>
+              <DragHandle name={item.name} {...getHandleProps(item.id)} />
+              <span className="w-6 text-center">{String(i + 1).padStart(2, '0')}</span>
+              <SettingNameInput
+                label={`${title} ${i + 1}번 이름`}
+                name={item.name}
+                maxLength={MAX_SETTING_NAME_LENGTH}
+                isUnsaved={unsavedIds.includes(item.id)}
+                onChange={(name) => changes.change({ ...item, name })}
+              />
+              <span className="shrink-0 text-(--text-muted)">{getNote?.(item)}</span>
+              <button
+                type="button"
+                aria-label={`${item.name} 삭제`}
+                onClick={() => onDelete(item)}
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center text-(--text-muted) hover:text-(--point-error)"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
           </li>
         ))}
       </ol>
       {isAdding && (
         <NewSettingForm
-          target={target}
-          existingNames={items.map(({ name }) => name)}
+          existingItems={items}
+          onAdd={changes.add}
           onClose={() => setIsAdding(false)}
         />
       )}

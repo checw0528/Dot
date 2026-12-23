@@ -57,7 +57,8 @@ export type SearchResult = {
 
 export type NamedItem = { id: number; name: string };
 
-export type Setting = NamedItem & { sortOrder: number };
+// 카테고리와 작업 유형. 아직 저장하지 않은 새 항목은 id가 음수다
+export type Setting = NamedItem & { slug: string; sortOrder: number };
 
 export type Tool = NamedItem & {
   categoryIds: number[];
