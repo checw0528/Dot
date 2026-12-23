@@ -190,9 +190,9 @@ export async function deletePost(postId: number): Promise<ActionResult> {
     .from('post_images')
     .select('storage_path')
     .eq('post_id', postId);
-  if (imagesError || !(await removeStorageFiles(images.map((image) => image.storage_path)))) {
-    if (imagesError) console.error('[deletePost]', imagesError);
-    return { ok: false, message: '이미지를 정리하지 못해 삭제를 멈췄어요. 다시 시도해 주세요.' };
+  if (imagesError) {
+    console.error('[deletePost]', imagesError);
+    return { ok: false, message: '이미지를 확인하지 못해 삭제를 멈췄어요. 다시 시도해 주세요.' };
   }
 
   // 댓글·좋아요·알림·이미지 정보는 DB의 외래 키 설정(cascade)으로 함께 지워집니다.
@@ -201,6 +201,8 @@ export async function deletePost(postId: number): Promise<ActionResult> {
     console.error('[deletePost]', error);
     return { ok: false, message: '게시글을 삭제하지 못했어요.' };
   }
+  // 글이 지워진 뒤에 파일을 지워야, 삭제에 실패했을 때 이미지만 사라진 글이 남지 않습니다.
+  await removeStorageFiles(images.map((image) => image.storage_path));
   revalidatePosts();
   return { ok: true };
 }
