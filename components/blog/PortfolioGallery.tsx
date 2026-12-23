@@ -47,7 +47,11 @@ export function PortfolioGallery({
         <VisitorBanner href={getHref({ type: selectedType?.slug, isVisitor: false })} />
       )}
       <div className="dtb-wrap dtb-wide">
-        <BlogNav backHref={ROUTES.blog(owner.nickname)} backLabel="블로그 홈" sections={[]} />
+        <BlogNav
+          backHref={`${ROUTES.blog(owner.nickname)}${isVisitorView ? '?view=visitor' : ''}`}
+          backLabel="블로그 홈"
+          sections={[]}
+        />
         <div className="dtb-title">
           <h1>{selectedType?.name ?? '포트폴리오 갤러리'}</h1>
           {canManage && owner.isMine && (
