@@ -1,21 +1,22 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { ComparisonManager } from '@/components/growth/ComparisonManager';
+import { parseGrowthQuery } from '@/components/growth/growth-query';
 import { GrowthRecord } from '@/components/growth/GrowthRecord';
-import {
-  MOCK_CALENDAR_MONTH,
-  MOCK_COMPARISON,
-  MOCK_COMPARISON_COUNT,
-  MOCK_COMPARISON_DETAIL,
-  MOCK_GROWTH_SUMMARY,
-  MOCK_PERIOD_ERRORS,
-  MOCK_REGISTERED_COMPARISONS,
-  MOCK_SELECTED_PERIOD,
-  MOCK_TIMELINE_EVENTS,
-} from '@/components/growth/mock-data';
+import { getGrowthData } from '@/components/growth/queries';
+import { getTodayInKorea } from '@/components/schedule/calendar';
+import { getCurrentUser } from '@/lib/auth';
+import { ROUTES } from '@/lib/routes';
+
+export const metadata: Metadata = {
+  title: '성장 기록',
+  description: '작업물 통계, Before & After 비교, 활동 타임라인',
+};
 
 type GrowthPageProps = {
-  searchParams: Promise<{ preview?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default function GrowthPage({ searchParams }: GrowthPageProps) {
@@ -26,32 +27,26 @@ export default function GrowthPage({ searchParams }: GrowthPageProps) {
   );
 }
 
-// TODO: 데이터를 연결하면 preview를 지우고 가짜 데이터 대신 조회한 값을 넘긴다.
-// 화면 확인용 주소: /mypage/growth, ?preview=empty, ?preview=period, ?preview=manage
 async function GrowthContent({ searchParams }: GrowthPageProps) {
-  const { preview } = await searchParams;
+  const [searchValues, user] = await Promise.all([searchParams, getCurrentUser()]);
+  if (!user) redirect(`${ROUTES.login}?next=${encodeURIComponent(ROUTES.growth)}`);
 
-  if (preview === 'manage') {
-    return (
-      <ComparisonManager
-        comparisons={MOCK_REGISTERED_COMPARISONS}
-        selectedDetail={MOCK_COMPARISON_DETAIL}
-        errors={MOCK_PERIOD_ERRORS}
-        calendarMonth={MOCK_CALENDAR_MONTH}
-        selectedPeriod={MOCK_SELECTED_PERIOD}
-      />
-    );
+  const query = parseGrowthQuery(searchValues);
+  const { posts, workTypes, comparisons, summary } = await getGrowthData(user.id);
+  const today = getTodayInKorea();
+
+  if (query.isManaging) {
+    return <ComparisonManager comparisons={comparisons} query={query} today={today} />;
   }
 
   return (
     <GrowthRecord
-      summary={MOCK_GROWTH_SUMMARY}
-      comparison={MOCK_COMPARISON}
-      comparisonCount={MOCK_COMPARISON_COUNT}
-      events={preview === 'empty' ? [] : MOCK_TIMELINE_EVENTS}
-      calendarMonth={MOCK_CALENDAR_MONTH}
-      selectedPeriod={MOCK_SELECTED_PERIOD}
-      isPeriodDialogOpen={preview === 'period'}
+      summary={summary}
+      comparisons={comparisons}
+      posts={posts}
+      workTypes={workTypes}
+      query={query}
+      today={today}
     />
   );
 }

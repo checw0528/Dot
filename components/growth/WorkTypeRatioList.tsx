@@ -1,5 +1,3 @@
-import { WORK_TYPE_LABELS } from './work-types';
-
 import type { WorkTypeRatio } from './types';
 
 type WorkTypeRatioListProps = {
@@ -18,10 +16,10 @@ export function WorkTypeRatioList({ ratios }: WorkTypeRatioListProps) {
         </span>
       </div>
       <ul className="mt-1 flex flex-col gap-1.5">
-        {ratios.map(({ workType, percent }) => (
-          <li key={workType}>
+        {ratios.map(({ name, percent }) => (
+          <li key={name}>
             <div className="type-caption flex justify-between">
-              <span>{WORK_TYPE_LABELS[workType]}</span>
+              <span>{name}</span>
               <span>{percent}%</span>
             </div>
             <div className="mt-0.5 h-1.5 overflow-clip rounded-full bg-(--border-default)">

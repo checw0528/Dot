@@ -1,4 +1,9 @@
+import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+
+import { ROUTES } from '@/lib/routes';
+
+import { formatDots } from './growth-dates';
 
 import type { GrowthSummary } from './types';
 
@@ -15,7 +20,8 @@ export function GrowthHeading({ summary }: GrowthHeadingProps) {
             개인 성장 기록
           </span>
           <span className="rounded-(--radius-sm) border border-(--border-default) px-(--space-xs) py-0.75 text-(--text-sub)">
-            총 {summary.postCount}건의 작업물 · 최근 {summary.latestDate}
+            총 {summary.postCount}건의 작업물
+            {summary.latestDate && ` · 최근 ${formatDots(summary.latestDate)}`}
           </span>
         </div>
         <h1 className="mt-1 text-(length:--fs-h2) leading-9 font-medium tracking-tight">
@@ -25,14 +31,13 @@ export function GrowthHeading({ summary }: GrowthHeadingProps) {
           내 작업물 통계, Before & After 비교, 활동 타임라인과 성장 흐름을 한눈에 확인하세요.
         </p>
       </div>
-      {/* TODO: lib/routes.ts가 생기면 <Link href={ROUTES.mypage}>로 바꾼다. */}
-      <button
-        type="button"
-        className="flex h-9.5 cursor-pointer items-center gap-1 rounded-(--radius-sm) border border-(--border-default) bg-(--bg-default) px-3.5 text-(length:--fs-body-sub) font-medium"
+      <Link
+        href={ROUTES.mypage}
+        className="flex h-9.5 items-center gap-1 rounded-(--radius-sm) border border-(--border-default) bg-(--bg-default) px-3.5 text-(length:--fs-body-sub) font-medium"
       >
         <ArrowLeft className="size-3.5" aria-hidden />
         나가기
-      </button>
+      </Link>
     </div>
   );
 }

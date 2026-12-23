@@ -1,7 +1,2 @@
-import type { WorkType } from './types';
-
-export const WORK_TYPE_LABELS: Record<WorkType, string> = {
-  project: '프로젝트',
-  portfolio: '포트폴리오',
-  activity: '대외활동',
-};
+// 작업 유형 이름은 DB에서 불러오므로 더 이상 쓰지 않는 파일이다. 지워도 된다.
+export {};
