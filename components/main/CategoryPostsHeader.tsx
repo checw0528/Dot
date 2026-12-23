@@ -1,10 +1,18 @@
 import Link from 'next/link';
-import { ArrowLeft, Bell, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Search, SlidersHorizontal } from 'lucide-react';
 
 import { ProfileImage } from '@/components/common/ProfileImage';
+import { NotificationMenu } from '@/components/notification/NotificationMenu';
 import { ROUTES } from '@/lib/routes';
 
+import type { KeyboardEvent } from 'react';
 import type { Viewer } from '@/components/common/types';
+
+// 알림 창이 열려 있을 때 Esc를 누르면 알림 창만 닫고 목록 팝업은 그대로 둔다.
+const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const isMenuOpen = event.currentTarget.querySelector('[aria-expanded="true"]') !== null;
+  if (event.key === 'Escape' && isMenuOpen) event.preventDefault();
+};
 
 type CategoryPostsHeaderProps = {
   titleId: string;
@@ -64,18 +72,15 @@ export function CategoryPostsHeader({
       </div>
 
       {viewer.role !== 'guest' && (
-        <div className="absolute top-0 right-0 flex items-center gap-1 lg:-top-4 lg:-right-2.5">
-          {/* TODO: components/notification/이 생기면 알림 버튼을 그 컴포넌트로 바꾼다. */}
-          <button
-            type="button"
-            aria-label={viewer.hasNewNotification ? '알림, 새 알림 있음' : '알림'}
-            className="relative grid size-8 cursor-pointer place-items-center rounded-full border border-(--border-default) bg-(--bg-default)"
-          >
-            <Bell className="size-4" aria-hidden />
-            {viewer.hasNewNotification && (
-              <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-(--raw-noti)" />
-            )}
-          </button>
+        // 좁은 화면에서는 알림 창이 팝업 밖으로 잘리지 않게 너비와 기준 위치를 맞춘다.
+        <div
+          onKeyDown={handleKeyDown}
+          className="absolute top-0 right-0 z-30 flex items-center gap-1 lg:-top-4 lg:-right-2.5 max-sm:[&_section]:w-[calc(100vw-6rem)] max-sm:[&>div]:static"
+        >
+          <NotificationMenu
+            initialItems={viewer.notifications}
+            initialUnreadCount={viewer.unreadNotificationCount}
+          />
           <Link
             href={ROUTES.mypage}
             aria-label="마이페이지"
