@@ -1,24 +1,19 @@
+import Link from 'next/link';
 import { Check, ChevronDown } from 'lucide-react';
 
+import { SORT_LABELS, SORT_OPTIONS } from './category-query';
+
 import type { PostSort } from './types';
-
-const SORT_LABELS: Record<PostSort, string> = {
-  popular: '인기순',
-  latest: '최신순',
-  views: '조회순',
-  oldest: '오래된순',
-};
-
-const SORT_OPTIONS: PostSort[] = ['popular', 'latest', 'views', 'oldest'];
 
 type SortMenuProps = {
   sort: PostSort;
   isOpen: boolean;
   onToggle: () => void;
+  onSelect: () => void;
+  getHref: (sort: PostSort) => string;
 };
 
-// TODO: 정렬을 연결하면 메뉴 항목을 ?sort= 쿼리를 바꾸는 링크로 바꾼다.
-export function SortMenu({ sort, isOpen, onToggle }: SortMenuProps) {
+export function SortMenu({ sort, isOpen, onToggle, onSelect, getHref }: SortMenuProps) {
   return (
     <div className="relative">
       <button
@@ -40,15 +35,16 @@ export function SortMenu({ sort, isOpen, onToggle }: SortMenuProps) {
         >
           {SORT_OPTIONS.map((option) => (
             <li key={option} role="none">
-              <button
-                type="button"
+              <Link
+                href={getHref(option)}
+                onClick={onSelect}
                 role="menuitemradio"
                 aria-checked={option === sort}
-                className="type-caption flex w-full cursor-pointer items-center justify-between px-3 py-1.5 aria-checked:bg-(--border-default)"
+                className="type-caption flex w-full items-center justify-between px-3 py-1.5 aria-checked:bg-(--border-default)"
               >
                 {SORT_LABELS[option]}
                 {option === sort && <Check className="size-4" aria-hidden />}
-              </button>
+              </Link>
             </li>
           ))}
         </ul>

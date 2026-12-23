@@ -1,129 +1,165 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { ROUTES } from '@/lib/routes';
+
+import { getCategoryHref } from './category-query';
 import { CategoryPostCard } from './CategoryPostCard';
 import { CategoryPostsHeader } from './CategoryPostsHeader';
 import { Pagination } from './Pagination';
 import { SearchFilterDialog } from './SearchFilterDialog';
 import { SortMenu } from './SortMenu';
 
-import type {
-  Category,
-  CategoryPost,
-  CategorySlug,
-  PostSort,
-  SearchCategoryFilter,
-  SearchResult,
-} from './types';
+import type { Viewer } from '@/components/common/types';
+import type { Category, CategoryPost, CategoryQuery, SearchTool } from './types';
 
-export type CategoryPanel = 'none' | 'sort' | 'search';
+type CategoryPanel = 'none' | 'sort' | 'search';
 
 type CategoryPostsModalProps = {
   category: Category;
+  categories: Category[];
+  query: CategoryQuery;
   posts: CategoryPost[];
-  currentPage: number;
+  totalCount: number;
   totalPages: number;
-  sort?: PostSort;
-  initialPanel?: CategoryPanel;
-  search: {
-    keyword?: string;
-    categoryFilters: SearchCategoryFilter[];
-    toolsByCategory: Record<Exclude<CategorySlug, 'all'>, string[]>;
-    recentKeywords: string[];
-    results: SearchResult[];
-  };
+  tools: SearchTool[];
+  viewer: Viewer;
 };
 
-// 렌더링되면 바로 열린다. Esc 키로도 닫힌다.
-// 첫 버튼에 포커스 테두리가 생기지 않도록 포커스는 팝업 자체에 둔다.
-const openDialog = (dialog: HTMLDialogElement | null) => {
-  if (!dialog || dialog.open) return;
-  dialog.showModal();
-  dialog.focus();
-};
+const ARROW_CLASS =
+  'hidden size-8 shrink-0 place-items-center rounded-full border border-(--border-default) bg-(--bg-default) lg:grid';
 
 export function CategoryPostsModal({
   category,
+  categories,
+  query,
   posts,
-  currentPage,
+  totalCount,
   totalPages,
-  sort = 'popular',
-  initialPanel = 'none',
-  search,
+  tools,
+  viewer,
 }: CategoryPostsModalProps) {
-  const [isOpen, setIsOpen] = useState(true);
-  const [openPanel, setOpenPanel] = useState<CategoryPanel>(initialPanel);
+  const router = useRouter();
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [openPanel, setOpenPanel] = useState<CategoryPanel>(query.isSearchOpen ? 'search' : 'none');
 
-  // 전체(all)는 모든 분야의 도구를 겹치지 않게 모아 보여준다.
-  const toolNames =
-    category.slug === 'all'
-      ? [...new Set(Object.values(search.toolsByCategory).flat())]
-      : search.toolsByCategory[category.slug];
+  // 뒤로 가기 등으로 주소의 ?panel= 값이 바뀌면 검색 팝업도 맞춰 열고 닫는다.
+  const [wasSearchOpen, setWasSearchOpen] = useState(query.isSearchOpen);
+  if (wasSearchOpen !== query.isSearchOpen) {
+    setWasSearchOpen(query.isSearchOpen);
+    setOpenPanel(query.isSearchOpen ? 'search' : 'none');
+  }
 
-  const handleClose = () => setIsOpen(false);
+  // Next.js는 떠난 화면을 숨겨 두므로, 떠날 때 닫지 않으면 다음 화면을 누를 수 없다.
+  // 첫 버튼에 포커스 테두리가 생기지 않도록 포커스는 팝업 자체에 둔다.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    dialog?.focus();
+    return () => dialog?.close();
+  }, []);
+
+  const isFiltered = query.keyword !== '' || query.toolIds.length > 0;
+  // 목록 안에서 이동할 때는 검색 팝업을 닫은 주소로 간다.
+  const getHref = (changes: Partial<CategoryQuery>) =>
+    getCategoryHref(category.slug, { ...query, isSearchOpen: false, ...changes });
+
+  const handleClose = () => router.push(ROUTES.feed);
+  // Esc로 닫았을 때만 메인으로 간다. 다른 화면으로 떠나며 닫힌 경우는 건너뛴다.
+  const handleDialogClose = () => {
+    if (dialogRef.current && !dialogRef.current.open) handleClose();
+  };
   const handleSortToggle = () => setOpenPanel((prev) => (prev === 'sort' ? 'none' : 'sort'));
   const handleSearchOpen = () => setOpenPanel('search');
   const handlePanelClose = () => setOpenPanel('none');
 
-  if (!isOpen) return null;
-
   return (
     <dialog
-      ref={openDialog}
+      ref={dialogRef}
       tabIndex={-1}
-      onClose={handleClose}
-      aria-labelledby="category-posts-title"
+      onClose={handleDialogClose}
+      aria-labelledby={titleId}
       className="m-auto w-11/12 max-w-330 rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) p-(--space-md) text-(--text-default) shadow-2xl outline-none backdrop:bg-(--raw-logo)/50"
     >
       <CategoryPostsHeader
-        titleId="category-posts-title"
+        titleId={titleId}
         categoryName={category.name}
+        keyword={query.keyword}
+        viewer={viewer}
         onClose={handleClose}
         onSearchOpen={handleSearchOpen}
       />
 
       <div className="mt-(--space-xs) flex justify-end lg:-mt-1 lg:pr-17">
-        <SortMenu sort={sort} isOpen={openPanel === 'sort'} onToggle={handleSortToggle} />
+        <SortMenu
+          sort={query.sort}
+          isOpen={openPanel === 'sort'}
+          onToggle={handleSortToggle}
+          onSelect={handlePanelClose}
+          getHref={(sort) => getHref({ sort, page: 1 })}
+        />
       </div>
 
-      <section aria-label={`${category.name} 포트폴리오 목록`} className="mt-1.5 flex items-center">
-        <button
-          type="button"
-          aria-label="이전 목록"
-          className="mr-5 hidden size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-(--border-default) bg-(--bg-default) lg:grid"
-        >
-          <ChevronLeft className="size-3.5" aria-hidden />
-        </button>
-        <ul className="grid flex-1 grid-cols-2 gap-(--space-sm) lg:grid-cols-4">
-          {posts.map((post) => (
-            <li key={post.id}>
-              <CategoryPostCard post={post} />
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          aria-label="다음 목록"
-          className="ml-5 hidden size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-(--border-default) bg-(--bg-default) lg:grid"
-        >
-          <ChevronRight className="size-3.5" aria-hidden />
-        </button>
+      <section
+        aria-label={`${category.name} 포트폴리오 목록`}
+        className="mt-1.5 flex min-h-120 items-center"
+      >
+        {query.page > 1 && (
+          <Link
+            href={getHref({ page: query.page - 1 })}
+            aria-label="이전 목록"
+            className={`mr-5 ${ARROW_CLASS}`}
+          >
+            <ChevronLeft className="size-3.5" aria-hidden />
+          </Link>
+        )}
+        {posts.length > 0 ? (
+          <ul className="grid flex-1 grid-cols-2 gap-(--space-sm) self-start lg:grid-cols-4">
+            {posts.map((post) => (
+              <li key={post.id}>
+                <CategoryPostCard post={post} isLoggedIn={viewer.role !== 'guest'} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="flex-1 text-center text-(--text-sub)">
+            {isFiltered ? '일치하는 포트폴리오가 없어요.' : '아직 등록된 포트폴리오가 없어요.'}
+          </p>
+        )}
+        {query.page < totalPages && (
+          <Link
+            href={getHref({ page: query.page + 1 })}
+            aria-label="다음 목록"
+            className={`ml-5 ${ARROW_CLASS}`}
+          >
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        )}
       </section>
 
-      <div className="mt-(--space-sm)">
-        <Pagination currentPage={currentPage} totalPages={totalPages} />
-      </div>
+      {posts.length > 0 && (
+        <div className="mt-(--space-sm)">
+          <Pagination
+            currentPage={query.page}
+            totalPages={totalPages}
+            getHref={(page) => getHref({ page })}
+          />
+        </div>
+      )}
 
       {openPanel === 'search' && (
         <SearchFilterDialog
-          keyword={search.keyword}
-          selectedSlug={category.slug}
-          categoryFilters={search.categoryFilters}
-          toolNames={toolNames}
-          recentKeywords={search.recentKeywords}
-          results={search.results}
+          category={category}
+          categories={categories}
+          query={query}
+          tools={tools}
+          posts={posts}
+          totalCount={totalCount}
           onClose={handlePanelClose}
         />
       )}

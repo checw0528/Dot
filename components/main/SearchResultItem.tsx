@@ -1,33 +1,47 @@
+import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import type { SearchResult } from './types';
+import { ROUTES } from '@/lib/routes';
+
+import type { CategoryPost } from './types';
 
 type SearchResultItemProps = {
-  result: SearchResult;
+  post: CategoryPost;
 };
 
-// TODO: lib/routes.ts가 생기면 <Link href={ROUTES.post(result.id)}>로 감싼다.
-export function SearchResultItem({ result }: SearchResultItemProps) {
+export function SearchResultItem({ post }: SearchResultItemProps) {
+  const details = [post.authorName, post.workType, post.toolNames.join(', ')].filter(Boolean);
+
   return (
-    <li className="flex h-13.5 items-center gap-(--space-xs) rounded-lg border border-(--border-default) bg-(--bg-sub) px-(--space-xs)">
-      <span className="type-caption grid h-9 w-12 shrink-0 place-items-center rounded-lg border border-(--point-purple-dark) bg-(--bg-default)">
-        IMG
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-(length:--fs-body-sub) leading-5.5 font-medium tracking-tight">
-          {result.title}
-        </p>
-        <p className="type-caption truncate text-(--text-sub)">
-          {result.authorName} · {result.workType} · {result.toolNames.join(', ')}
-        </p>
-      </div>
-      <button
-        type="button"
-        aria-label={`${result.title} 보기`}
-        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-(--radius-sm) bg-(--bg-sub)"
+    <li>
+      <Link
+        href={ROUTES.post(post.id)}
+        className="flex h-13.5 items-center gap-(--space-xs) rounded-lg border border-(--border-default) bg-(--bg-sub) px-(--space-xs)"
       >
-        <ArrowRight className="size-3.5" aria-hidden />
-      </button>
+        <span className="type-caption relative grid h-9 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-(--point-purple-dark) bg-(--bg-default)">
+          {post.imageId ? (
+            <Image
+              src={ROUTES.image(post.imageId)}
+              alt=""
+              fill
+              sizes="48px"
+              className="object-cover"
+            />
+          ) : (
+            'IMG'
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-(length:--fs-body-sub) leading-5.5 font-medium tracking-tight">
+            {post.title}
+          </span>
+          <span className="type-caption block truncate text-(--text-sub)">
+            {details.join(' · ')}
+          </span>
+        </span>
+        <ArrowRight className="mx-2 size-3.5 shrink-0" aria-hidden />
+      </Link>
     </li>
   );
 }

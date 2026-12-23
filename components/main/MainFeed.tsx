@@ -1,3 +1,7 @@
+import Link from 'next/link';
+
+import { ROUTES } from '@/lib/routes';
+
 import { CategoryShowcase } from './CategoryShowcase';
 import { DeadlineBanner } from './DeadlineBanner';
 import { LoginRequiredModal } from './LoginRequiredModal';
@@ -6,7 +10,7 @@ import type { Category, Deadline } from './types';
 
 type MainFeedProps = {
   categories: Category[];
-  deadline: Deadline;
+  deadline: Deadline | null;
   isLoggedIn?: boolean;
   isLoginModalOpen?: boolean;
 };
@@ -26,7 +30,7 @@ export function MainFeed({
           <p className="type-body mt-(--space-sm)">
             다양한 분야의 포트폴리오를 카테고리별로 한눈에 탐색해 보세요
           </p>
-          {isLoggedIn && <DeadlineBanner deadline={deadline} />}
+          {isLoggedIn && deadline && <DeadlineBanner deadline={deadline} />}
         </div>
 
         <CategoryShowcase categories={categories} />
@@ -35,13 +39,12 @@ export function MainFeed({
           {isLoggedIn ? (
             <p className="flex h-15 items-center text-(length:--fs-h2) font-medium">WELCOMEEEE</p>
           ) : (
-            // TODO: lib/routes.ts가 생기면 <Link href={ROUTES.login}>으로 바꾼다.
-            <button
-              type="button"
-              className="h-13 cursor-pointer rounded-full bg-(--bg-strong) px-(--space-xl) text-(length:--fs-h3) leading-7 font-medium text-(--text-inverse)"
+            <Link
+              href={ROUTES.login}
+              className="flex h-13 items-center rounded-full bg-(--bg-strong) px-(--space-xl) text-(length:--fs-h3) leading-7 font-medium text-(--text-inverse)"
             >
               Login...
-            </button>
+            </Link>
           )}
         </div>
       </div>

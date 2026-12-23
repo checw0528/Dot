@@ -1,8 +1,16 @@
+import Link from 'next/link';
 import { ArrowLeft, Bell, Search, SlidersHorizontal } from 'lucide-react';
+
+import { ProfileImage } from '@/components/common/ProfileImage';
+import { ROUTES } from '@/lib/routes';
+
+import type { Viewer } from '@/components/common/types';
 
 type CategoryPostsHeaderProps = {
   titleId: string;
   categoryName: string;
+  keyword: string;
+  viewer: Viewer;
   onClose: () => void;
   onSearchOpen: () => void;
 };
@@ -10,13 +18,14 @@ type CategoryPostsHeaderProps = {
 export function CategoryPostsHeader({
   titleId,
   categoryName,
+  keyword,
+  viewer,
   onClose,
   onSearchOpen,
 }: CategoryPostsHeaderProps) {
   return (
     <div className="relative flex flex-col gap-(--space-sm) lg:h-9.5 lg:flex-row lg:items-center">
       <div className="flex items-center gap-(--space-sm)">
-        {/* TODO: 뒤로 가기를 연결하면 router.back() 또는 ROUTES.feed 링크로 바꾼다. */}
         <button
           type="button"
           onClick={onClose}
@@ -38,7 +47,8 @@ export function CategoryPostsHeader({
         <input
           type="search"
           readOnly
-          onFocus={onSearchOpen}
+          value={keyword}
+          onClick={onSearchOpen}
           placeholder="Search"
           aria-label={`${categoryName} 포트폴리오 검색`}
           className="size-full rounded-lg border border-(--bg-sub) bg-(--bg-sub) pr-9 pl-9 text-(length:--fs-body) placeholder:text-(--bg-charcoal)"
@@ -53,18 +63,32 @@ export function CategoryPostsHeader({
         </button>
       </div>
 
-      {/* TODO: components/notification/이 생기면 알림 버튼을 그 컴포넌트로 바꾼다. */}
-      <div className="absolute top-0 right-0 flex items-center gap-1 lg:-top-4 lg:-right-2.5">
-        <button
-          type="button"
-          aria-label="새 알림 있음"
-          className="relative grid size-8 cursor-pointer place-items-center rounded-full border border-(--border-default) bg-(--bg-default)"
-        >
-          <Bell className="size-4" aria-hidden />
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-(--raw-noti)" />
-        </button>
-        <span className="header__avatar">이</span>
-      </div>
+      {viewer.role !== 'guest' && (
+        <div className="absolute top-0 right-0 flex items-center gap-1 lg:-top-4 lg:-right-2.5">
+          {/* TODO: components/notification/이 생기면 알림 버튼을 그 컴포넌트로 바꾼다. */}
+          <button
+            type="button"
+            aria-label={viewer.hasNewNotification ? '알림, 새 알림 있음' : '알림'}
+            className="relative grid size-8 cursor-pointer place-items-center rounded-full border border-(--border-default) bg-(--bg-default)"
+          >
+            <Bell className="size-4" aria-hidden />
+            {viewer.hasNewNotification && (
+              <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-(--raw-noti)" />
+            )}
+          </button>
+          <Link
+            href={ROUTES.mypage}
+            aria-label="마이페이지"
+            className="header__avatar relative overflow-hidden"
+          >
+            {viewer.avatarUrl ? (
+              <ProfileImage src={viewer.avatarUrl} sizes="37px" />
+            ) : (
+              [...viewer.nickname][0]
+            )}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

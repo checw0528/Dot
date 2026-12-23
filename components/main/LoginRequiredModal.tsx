@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { LogIn, X } from 'lucide-react';
+
+import { ROUTES } from '@/lib/routes';
 
 const LOGIN_FEATURES = ['마이페이지', '포트폴리오', '글쓰기'] as const;
 
@@ -70,20 +73,19 @@ export function LoginRequiredModal({ feature = '마이페이지' }: LoginRequire
         </ol>
       </div>
 
-      {/* TODO: lib/routes.ts가 생기면 ROUTES.signup, ROUTES.login 링크로 바꾼다. */}
       <div className="mt-(--space-sm) grid grid-cols-2 gap-(--space-xs) font-medium text-(--text-inverse)">
-        <button
-          type="button"
-          className="cursor-pointer rounded-(--radius-sm) bg-(--point-purple) py-(--space-xs)"
+        <Link
+          href={ROUTES.signup}
+          className="rounded-(--radius-sm) bg-(--point-purple) py-(--space-xs) text-center"
         >
           회원가입
-        </button>
-        <button
-          type="button"
-          className="cursor-pointer rounded-(--radius-sm) bg-(--button-primary) py-(--space-xs)"
+        </Link>
+        <Link
+          href={ROUTES.login}
+          className="rounded-(--radius-sm) bg-(--button-primary) py-(--space-xs) text-center"
         >
           로그인하기
-        </button>
+        </Link>
       </div>
       <p className="type-caption mt-(--space-xs) text-center">
         계정이 없다면 회원가입을 진행해 주세요.
