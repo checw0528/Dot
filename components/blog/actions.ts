@@ -65,7 +65,6 @@ export async function saveBlogProfile(
       external_links: blog.externalLinks,
       contact_email: blog.contactEmail || null,
       contact_message: blog.contactMessage || null,
-      updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },
   );
