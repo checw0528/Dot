@@ -1,72 +1,13 @@
 'use client';
 
-import { useState, useSyncExternalStore, type Ref } from 'react';
+import { useState, type Ref } from 'react';
 import { FolderOpen, Trash2, X } from 'lucide-react';
 
-export type Draft = {
-  id: string;
-  title: string;
-  category: string;
-  workType: string;
-  body: string;
-  visibility: string;
-  savedAt: number;
-};
+import { formatDateTime } from '@/lib/date';
 
-const KEY = 'dot-drafts';
-const seed = (id: string, title: string, y: number, m: number, d: number, h: number, min: number): Draft => ({
-  id, title, category: '시각/편집', workType: '프로젝트', body: '', visibility: 'public', savedAt: new Date(y, m - 1, d, h, min).getTime(),
-});
-const SEED_DRAFTS: Draft[] = [
-  seed('d1', '', 2026, 3, 22, 14, 32),
-  seed('d2', '실시간 스터디 매칭 서비스 UX 설계', 2026, 3, 20, 19, 10),
-  seed('d3', '캠퍼스 중고거래 앱 UX 리뉴얼 회고', 2026, 2, 11, 9, 15),
-];
+import { deletePost } from './actions';
 
-let cache: Draft[] | null = null;
-const listeners = new Set<() => void>();
-
-function persist(list: Draft[]) {
-  cache = list;
-  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* 저장소를 못 쓰면 메모리에만 보관 */ }
-  listeners.forEach((fn) => fn());
-}
-
-function getSnapshot(): Draft[] {
-  if (cache) return cache;
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw === null) { persist(SEED_DRAFTS); return cache!; }
-    cache = JSON.parse(raw) as Draft[];
-  } catch {
-    cache = SEED_DRAFTS;
-  }
-  return cache!;
-}
-
-function subscribe(fn: () => void) {
-  listeners.add(fn);
-  return () => { listeners.delete(fn); };
-}
-
-export function useDrafts() {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => SEED_DRAFTS);
-  const drafts = [...raw].sort((a, b) => b.savedAt - a.savedAt);
-  const save = (draft: Draft) => persist([...getSnapshot().filter((item) => item.id !== draft.id), draft]);
-  const remove = (id: string) => persist(getSnapshot().filter((item) => item.id !== id));
-  return { drafts, save, remove };
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-export function formatListTime(ts: number) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-export function formatHeaderTime(ts: number) {
-  const d = new Date(ts);
-  const h = d.getHours();
-  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad(d.getMinutes())}`;
-}
+import type { DraftSummary } from './types';
 
 const CSS = `
 .dd-dialog { width: 800px; max-width: calc(100vw - 32px); margin: auto; padding: 0; border: 0; border-radius: 12px; background: var(--bg-default); color: var(--text-default); }
@@ -97,15 +38,45 @@ const CSS = `
 
 type DraftDialogProps = {
   ref: Ref<HTMLDialogElement>;
-  onSelect: (draft: Draft) => void;
+  drafts: DraftSummary[];
+  currentId: number | null;
+  onSelect: (draftId: number) => void;
+  onDeleted: (draftId: number) => void;
 };
 
-export function DraftDialog({ ref, onSelect }: DraftDialogProps) {
-  const { drafts, remove } = useDrafts();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+export function DraftDialog({ ref, drafts, currentId, onSelect, onDeleted }: DraftDialogProps) {
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleDelete = async (draftId: number) => {
+    setIsDeleting(true);
+    setError(null);
+    try {
+      const result = await deletePost(draftId);
+      if (result.ok) {
+        setConfirmingId(null);
+        onDeleted(draftId);
+      } else {
+        setError(result.message);
+      }
+    } catch {
+      setError('삭제하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
-    <dialog ref={ref} className="dd-dialog" onClose={() => setDeletingId(null)}>
+    <dialog
+      ref={ref}
+      aria-label="임시저장된 글"
+      className="dd-dialog"
+      onClose={() => {
+        setConfirmingId(null);
+        setError(null);
+      }}
+    >
       <style>{CSS}</style>
       <div className="dd-wrap">
         <form method="dialog" className="dd-head">
@@ -126,16 +97,20 @@ export function DraftDialog({ ref, onSelect }: DraftDialogProps) {
                 <div className="dd-row-main">
                   <div className="dd-info">
                     <p className={`dd-name ${draft.title ? '' : 'is-empty'}`}>{draft.title || '제목 없음'}</p>
-                    <p className="dd-sub">마지막 저장: {formatListTime(draft.savedAt)}{index === 0 ? ' (가장 최근)' : ''}</p>
+                    <p className="dd-sub">마지막 저장: {formatDateTime(draft.updatedAt)}{index === 0 ? ' (가장 최근)' : ''}</p>
                   </div>
-                  <button type="button" className="dd-continue" onClick={() => onSelect(draft)}>이어서 쓰기</button>
-                  <button type="button" className={`dd-trash ${deletingId === draft.id ? 'is-active' : ''}`} aria-label="삭제" onClick={() => setDeletingId(draft.id)}><Trash2 size={18} /></button>
+                  {draft.id === currentId ? (
+                    <span className="dd-sub">작성 중인 글</span>
+                  ) : (
+                    <button type="button" className="dd-continue" onClick={() => onSelect(draft.id)}>이어서 쓰기</button>
+                  )}
+                  <button type="button" className={`dd-trash ${confirmingId === draft.id ? 'is-active' : ''}`} aria-label="삭제" onClick={() => setConfirmingId(draft.id)}><Trash2 size={18} /></button>
                 </div>
-                {deletingId === draft.id && (
+                {confirmingId === draft.id && (
                   <div className="dd-confirm" role="alert">
-                    <p>삭제하면 복구할 수 없어요. 정말 삭제할까요?</p>
-                    <button type="button" className="dd-cancel" onClick={() => setDeletingId(null)}>취소</button>
-                    <button type="button" className="dd-delete" onClick={() => { remove(draft.id); setDeletingId(null); }}>삭제 확인</button>
+                    <p>{error ?? '삭제하면 복구할 수 없어요. 정말 삭제할까요?'}</p>
+                    <button type="button" className="dd-cancel" disabled={isDeleting} onClick={() => setConfirmingId(null)}>취소</button>
+                    <button type="button" className="dd-delete" disabled={isDeleting} onClick={() => handleDelete(draft.id)}>{isDeleting ? '삭제 중...' : '삭제 확인'}</button>
                   </div>
                 )}
               </li>

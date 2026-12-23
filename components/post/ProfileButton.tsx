@@ -3,14 +3,15 @@
 import { useRef } from 'react';
 import { X } from 'lucide-react';
 
-import { ProfileCard } from './ProfileCard';
+import { ProfileCard, type AuthorProfile } from './ProfileCard';
 import { AVATAR } from './post-styles';
 
 type ProfileButtonProps = {
+  profile: AuthorProfile;
   isMe: boolean;
 };
 
-export function ProfileButton({ isMe }: ProfileButtonProps) {
+export function ProfileButton({ profile, isMe }: ProfileButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const handleOpen = () => dialogRef.current?.showModal();
@@ -27,7 +28,7 @@ export function ProfileButton({ isMe }: ProfileButtonProps) {
             <X className="size-4" />
           </button>
         </div>
-        <ProfileCard isMe={isMe} />
+        <ProfileCard profile={profile} isMe={isMe} />
       </dialog>
     </>
   );

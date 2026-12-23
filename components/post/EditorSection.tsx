@@ -1,32 +1,56 @@
-import { Bold, Code, ImageIcon, List, Type } from 'lucide-react';
+import type { Editor, JSONContent } from '@tiptap/react';
+
+import { RichTextEditor } from '@/components/common/editor/RichTextEditor';
+import { cn } from '@/lib/utils';
+
+import { getTags, MAX_TAGS, type ContentNode } from './content';
+import { POST_IMAGE_ACCEPT } from './image-rules';
 
 type EditorSectionProps = {
-  body: string;
-  hasError: boolean;
-  onChange: (body: string) => void;
+  initialContent: ContentNode | null;
+  content: ContentNode | null;
+  error?: string;
+  onReady: (editor: Editor | null) => void;
+  onChange: (content: ContentNode) => void;
+  onImageFiles: (files: File[]) => void;
 };
 
-const TOOLBAR = [
-  { label: '제목', icon: Type },
-  { label: '굵게', icon: Bold },
-  { label: '목록', icon: List },
-  { label: '링크', icon: Code },
-  { label: '이미지 삽입', icon: ImageIcon },
-];
+const PLACEHOLDER =
+  '프로젝트 배경, 해결한 문제, 작업 과정을 자유롭게 적어 주세요.\n#태그를 입력하면 게시글 태그로 저장돼요.';
 
-export function EditorSection({ body, hasError, onChange }: EditorSectionProps) {
+export function EditorSection({
+  initialContent,
+  content,
+  error,
+  onReady,
+  onChange,
+  onImageFiles,
+}: EditorSectionProps) {
+  const tags = getTags(content);
+
   return (
     <section>
-      <div className={`overflow-hidden rounded-(--radius-md) border bg-(--bg-default) ${hasError ? 'border-(--point-error)' : 'border-transparent'}`}>
-        <div className="type-caption flex flex-wrap items-center gap-(--space-sm) border-b border-(--border-default) px-(--space-sm) py-(--space-xs)">
-          {TOOLBAR.map(({ label, icon: Icon }) => (
-            <button key={label} type="button" className="flex items-center gap-1"><Icon className="size-3" />{label}</button>
-          ))}
-          <span className="ml-auto text-(--text-muted)">Tiptap Editor</span>
-        </div>
-        <textarea className="min-h-48 w-full p-(--space-sm) outline-none" aria-label="본문" placeholder="프로젝트 배경, 해결한 문제, 작업 과정과 회고를 자유롭게 작성해 보세요..." value={body} onChange={(event) => onChange(event.target.value)} />
+      <div
+        className={cn(
+          'overflow-hidden rounded-(--radius-md) border border-transparent bg-(--bg-default)',
+          error && 'border-(--point-error)',
+        )}
+      >
+        <RichTextEditor
+          initialContent={initialContent}
+          placeholder={PLACEHOLDER}
+          imageAccept={POST_IMAGE_ACCEPT}
+          onReady={onReady}
+          // 에디터가 만드는 JSON은 항상 type이 있는 노드라 ContentNode로 봅니다.
+          onChange={(json: JSONContent) => onChange(json as ContentNode)}
+          onImageFiles={onImageFiles}
+        />
+        <p className="type-caption border-t border-(--border-default) px-(--space-sm) py-(--space-xs) text-(--text-muted)">
+          태그 {tags.length} / {MAX_TAGS}개{' '}
+          <span className="text-(--point-functional)">{tags.map((tag) => `#${tag}`).join(' ')}</span>
+        </p>
       </div>
-      {hasError && <p className="input-error-message">본문에 글이나 이미지를 하나 이상 넣어 주세요</p>}
+      {error && <p className="input-error-message">{error}</p>}
     </section>
   );
 }

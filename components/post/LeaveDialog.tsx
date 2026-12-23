@@ -1,14 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { Ref } from 'react';
 import { ListPlus, TriangleAlert, X } from 'lucide-react';
 
 type LeaveDialogProps = {
   ref: Ref<HTMLDialogElement>;
   isEdit: boolean;
-  onSaveDraft?: () => void;
+  isPending: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
 };
 
 const CSS = `
@@ -28,12 +28,9 @@ const CSS = `
 .ld-primary { background: #000; color: #fff; }
 `;
 
-export function LeaveDialog({ ref, isEdit, onSaveDraft }: LeaveDialogProps) {
-  const router = useRouter();
-  const backHref = isEdit ? '/posts/1' : '/';
-
+export function LeaveDialog({ ref, isEdit, isPending, onDiscard, onSave }: LeaveDialogProps) {
   return (
-    <dialog ref={ref} className="ld-dialog">
+    <dialog ref={ref} aria-label="나가기 확인" className="ld-dialog">
       <style>{CSS}</style>
       <div className="ld-wrap">
         <form method="dialog" className="ld-head">
@@ -58,12 +55,10 @@ export function LeaveDialog({ ref, isEdit, onSaveDraft }: LeaveDialogProps) {
         )}
         <form method="dialog" className="ld-actions">
           <button type="submit" className="ld-btn ld-stay">{isEdit ? '계속 수정' : '계속 작성'}</button>
-          <Link href={backHref} className="ld-btn ld-discard">저장 안 하고 나가기</Link>
-          {isEdit ? (
-            <Link href={backHref} className="ld-btn ld-primary">저장 후 나가기</Link>
-          ) : (
-            <button type="button" className="ld-btn ld-primary" onClick={() => { onSaveDraft?.(); router.push(backHref); }}>임시저장 후 나가기</button>
-          )}
+          <button type="button" className="ld-btn ld-discard" disabled={isPending} onClick={onDiscard}>저장 안 하고 나가기</button>
+          <button type="button" className="ld-btn ld-primary" disabled={isPending} onClick={onSave}>
+            {isPending ? '저장 중...' : isEdit ? '저장 후 나가기' : '임시저장 후 나가기'}
+          </button>
         </form>
       </div>
     </dialog>

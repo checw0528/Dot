@@ -1,6 +1,20 @@
+import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowUpRight, Cloud, Heart, ImageIcon, SquareArrowOutUpRight, Sun, X } from 'lucide-react';
 
-const PREVIEWS = ['전시회 포스터 사이니지', '친환경 리필 가이드라인', '캠퍼스 매거진 편집', '소셜 굿즈 일러스트'];
+import { getPublicImageUrl } from '@/lib/public-image';
+import { ROUTES } from '@/lib/routes';
+
+export type AuthorProfile = {
+  nickname: string;
+  avatarPath: string | null;
+  bannerPath: string | null;
+  bio: string | null;
+  major: string | null;
+  gradeStatus: string | null;
+  desiredJob: string | null;
+  recentPosts: { id: number; title: string; imageId: string | null }[];
+};
 
 // 이 팝업 전용 스타일 (별도 CSS 파일, Tailwind 클래스 필요 없음)
 const CSS = `
@@ -36,17 +50,20 @@ const CSS = `
 /* 회색 배경 제거(간격은 유지), 맨 아래 좌우 모서리 둥글게 */
 .pc-holder { background: transparent; }
 .pc-grid { background: none; } /* 카드와 첫 줄 사이 간격(padding-top)은 유지, 회색만 제거 */
-.pc-tile:nth-last-child(2) { border-bottom-left-radius: calc(12 * var(--u)); }
-.pc-tile:last-child { border-bottom-right-radius: calc(12 * var(--u)); }
+.pc-grid li:nth-last-child(2) .pc-tile { border-bottom-left-radius: calc(12 * var(--u)); }
+.pc-grid li:last-child .pc-tile { border-bottom-right-radius: calc(12 * var(--u)); }
 .pc-wrap { --u: min(1px, 100vw / 640, 100dvh / 1000); display: flex; flex-direction: column; align-items: flex-start; width: calc(598 * var(--u)); color: var(--text-default); text-align: left; }
 `;
 
 type ProfileCardProps = {
+  profile: AuthorProfile;
   isMe: boolean;
   onClose?: () => void;
 };
 
-export function ProfileCard({ isMe, onClose }: ProfileCardProps) {
+export function ProfileCard({ profile, isMe, onClose }: ProfileCardProps) {
+  const study = [profile.major, profile.gradeStatus].filter(Boolean).join(', ');
+
   return (
     <div className="pc-wrap">
       <style>{CSS}</style>
@@ -55,34 +72,38 @@ export function ProfileCard({ isMe, onClose }: ProfileCardProps) {
           <button type="button" aria-label="닫기" onClick={onClose} className="pc-close"><X /></button>
         )}
         <aside className="pc-card">
-          <div className="pc-banner">
+          <div className="pc-banner" style={{ position: 'relative' }}>
+            {profile.bannerPath && <Image src={getPublicImageUrl(profile.bannerPath)} alt="" fill sizes="540px" style={{ objectFit: 'cover' }} />}
             <Cloud />
             <Heart className="pc-heart" />
             <Sun />
           </div>
           <div className="pc-body">
-            <div className="pc-avatar">하</div>
-            <div className="pc-nameline">
-              <h2 className="pc-name">하니</h2>
-              <p className="pc-handle">@hani_brand</p>
+            <div className="pc-avatar">
+              {profile.avatarPath ? <Image src={getPublicImageUrl(profile.avatarPath)} alt="" fill sizes="80px" style={{ objectFit: 'cover', borderRadius: '50%' }} /> : profile.nickname[0]}
             </div>
-            <p className="pc-bio">사용자 문제를 구조화하고 브랜드 그래픽으로 풀어내는 과정을 기록해요.</p>
+            <div className="pc-nameline">
+              <h2 className="pc-name">{profile.nickname}</h2>
+            </div>
+            {profile.bio && <p className="pc-bio">{profile.bio}</p>}
             <dl className="pc-info">
-              <div><dt>전공, 학년</dt><dd>시각디자인, 4학년</dd></div>
-              <div><dt>희망직무</dt><dd>브랜드 · UX/UI 디자이너</dd></div>
+              {study && <div><dt>전공, 학년</dt><dd>{study}</dd></div>}
+              {profile.desiredJob && <div><dt>희망직무</dt><dd>{profile.desiredJob}</dd></div>}
             </dl>
             <div className={isMe ? 'pc-buttons pc-mine' : 'pc-buttons'}>
-              {isMe && <button type="button" className="pc-button pc-outline"><SquareArrowOutUpRight />마이페이지</button>}
-              <button type="button" className="pc-button"><SquareArrowOutUpRight />{isMe ? '내 블로그 가기' : '개인블로그 보기'}</button>
+              {isMe && <Link href={ROUTES.mypage} className="pc-button pc-outline"><SquareArrowOutUpRight />마이페이지</Link>}
+              <Link href={ROUTES.blog(profile.nickname)} className="pc-button"><SquareArrowOutUpRight />{isMe ? '내 블로그 가기' : '개인 블로그 보기'}</Link>
             </div>
           </div>
         </aside>
       </div>
       <ul className="pc-grid">
-        {PREVIEWS.map((title) => (
-          <li key={title} aria-label={title} className="pc-tile">
-            <ArrowUpRight className="pc-arrow" />
-            <ImageIcon />
+        {profile.recentPosts.map((post) => (
+          <li key={post.id}>
+            <Link href={ROUTES.post(post.id)} aria-label={post.title} className="pc-tile">
+              {post.imageId ? <Image src={ROUTES.image(post.imageId)} alt="" fill sizes="270px" style={{ objectFit: 'cover' }} /> : <ImageIcon />}
+              <ArrowUpRight className="pc-arrow" />
+            </Link>
           </li>
         ))}
       </ul>
