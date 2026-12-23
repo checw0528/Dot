@@ -7,7 +7,7 @@ import { Forbidden } from '@/components/common/Forbidden';
 import { PageLoading } from '@/components/common/PageLoading';
 import { getIsLiked } from '@/components/like/queries';
 import { PostDetail } from '@/components/post/PostDetail';
-import { getPostDetail, getRecentPosts, parsePostId } from '@/components/post/queries';
+import { getPostDetail, getRecentPosts, hasPost, parsePostId } from '@/components/post/queries';
 import { getCurrentUser } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
 
@@ -17,6 +17,9 @@ type PostPageProps = PageProps<'/posts/[postId]'>;
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const postId = parsePostId((await params).postId);
   const post = postId ? await getPostDetail(postId) : null;
+  if (!post && !(postId && (await hasPost(postId)))) {
+    return { title: '존재하지 않는 페이지', robots: { index: false } };
+  }
   if (!post?.isPublic) return { title: '게시글', robots: { index: false } };
 
   const title = post.title ?? '게시글';
@@ -46,7 +49,10 @@ async function PostView({ params }: Pick<PostPageProps, 'params'>) {
   const postId = parsePostId((await params).postId);
   if (!postId) notFound();
   const post = await getPostDetail(postId);
-  if (!post) return <Forbidden />;
+  if (!post) {
+    if (!(await hasPost(postId))) notFound();
+    return <Forbidden />;
+  }
   const user = await getCurrentUser();
   const [recentPosts, comments, isLiked] = await Promise.all([
     post.author?.deleted_at ? [] : getRecentPosts(post.author_id),
