@@ -81,9 +81,10 @@ export async function updateComment(commentId: number, content: string): Promise
   if (manageError) return manageError;
 
   const supabase = await createClient();
+  // '수정됨' 표시(is_edited, edited_at)는 DB가 채웁니다.
   const { data, error } = await supabase
     .from('comments')
-    .update({ content: content.trim(), is_edited: true, edited_at: new Date().toISOString() })
+    .update({ content: content.trim() })
     .eq('id', commentId)
     .select('id');
   if (error || data.length === 0) {

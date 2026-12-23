@@ -67,7 +67,7 @@ export async function savePost(
     }
     const { data, error } = await supabase
       .from('posts')
-      .select('status, published_at, pinned_at, work_type_id')
+      .select('status, pinned_at, work_type_id')
       .eq('id', postId)
       .single();
     if (error) {
@@ -110,8 +110,8 @@ export async function savePost(
     };
   }
 
-  const savedAt = new Date().toISOString();
   const canKeepPin = post.visibility === 'public' && previous?.work_type_id === post.workTypeId;
+  // 게시일(published_at)과 수정일(updated_at)은 DB가 채웁니다. 직접 쓰면 권한 오류가 납니다.
   const { data: saved, error: saveError } = await supabase
     .from('posts')
     .update({
@@ -122,16 +122,14 @@ export async function savePost(
       content_text: getContentText(post.content).trim() || null,
       visibility: post.visibility,
       status: isPublished ? 'published' : 'draft',
-      published_at: isPublished ? (previous?.published_at ?? savedAt) : null,
       pinned_at: canKeepPin ? previous?.pinned_at : null,
       thumbnail_image_id:
         post.thumbnailImageId && imageIds.includes(post.thumbnailImageId)
           ? post.thumbnailImageId
           : null,
-      updated_at: savedAt,
     })
     .eq('id', postId)
-    .select('id');
+    .select('updated_at');
   if (saveError || saved.length === 0) {
     console.error('[savePost] 저장', saveError);
     return { ok: false, message: '게시글을 저장하지 못했어요.', postId };
@@ -177,7 +175,7 @@ export async function savePost(
   if (orderError) console.error('[savePost] 이미지 순서', orderError);
 
   revalidatePosts();
-  return { ok: true, postId, savedAt };
+  return { ok: true, postId, savedAt: saved[0].updated_at };
 }
 
 export async function deletePost(postId: number): Promise<ActionResult> {

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { io } from 'next/cache';
 
 import { getLikedPostIds } from '@/components/like/queries';
 import { getThumbnailId } from '@/components/post/queries';
@@ -39,6 +40,7 @@ function decodeNickname(value: string) {
 
 // 없는 닉네임과 탈퇴한 사용자는 null입니다 (404).
 export const getBlogOwner = cache(async (nicknameParam: string) => {
+  await io();
   const supabase = await createClient();
   const [{ data: owner, error }, user] = await Promise.all([
     supabase

@@ -58,8 +58,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const id = crypto.randomUUID();
-  const storagePath = `${postId}/${id}.${imageType.extension}`;
+  const storagePath = `${postId}/${crypto.randomUUID()}.${imageType.extension}`;
   // 비공개 버킷은 서버 전용 클라이언트로만 쓸 수 있습니다. 권한은 위에서 확인했습니다.
   const storage = createAdminClient().storage.from(POST_IMAGE_BUCKET);
   const { error: uploadError } = await storage.upload(storagePath, file, {
@@ -70,15 +69,19 @@ export async function POST(request: Request) {
     return fail('이미지를 올리지 못했어요. 다시 시도해 주세요.', 500);
   }
 
-  const { error: insertError } = await supabase.from('post_images').insert({
-    id,
-    post_id: postId,
-    storage_path: storagePath,
-    original_filename: file.name.slice(0, 255),
-    mime_type: imageType.mime,
-    file_size: file.size,
-    sort_order: count,
-  });
+  // 이미지 id는 DB가 만듭니다.
+  const { data: image, error: insertError } = await supabase
+    .from('post_images')
+    .insert({
+      post_id: postId,
+      storage_path: storagePath,
+      original_filename: file.name.slice(0, 255),
+      mime_type: imageType.mime,
+      file_size: file.size,
+      sort_order: count,
+    })
+    .select('id')
+    .single();
   if (insertError) {
     console.error('[POST /api/post-images] insert', insertError);
     const { error: rollbackError } = await storage.remove([storagePath]);
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
     return fail('이미지를 저장하지 못했어요. 다시 시도해 주세요.', 500);
   }
 
-  return Response.json({ ok: true, image: { id, name: file.name, size: file.size } });
+  return Response.json({ ok: true, image: { id: image.id, name: file.name, size: file.size } });
 }
 
 // 저장하지 않고 나갈 때, 이번에 새로 올린 이미지만 정리합니다.

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { io } from 'next/cache';
 
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -13,6 +14,7 @@ export function parsePostId(value: string | undefined) {
 }
 
 export async function getPostFormOptions(): Promise<PostFormOptions> {
+  await io();
   const supabase = await createClient();
   const [categories, workTypes, tools] = await Promise.all([
     supabase.from('categories').select('id, name').order('sort_order'),
@@ -91,6 +93,7 @@ export async function getEditablePost(postId: number): Promise<EditablePost | nu
 
 // generateMetadata와 화면이 함께 써도 한 번만 조회합니다. 볼 수 없는 글은 RLS가 막아 null입니다.
 export const getPostDetail = cache(async (postId: number) => {
+  await io();
   const supabase = await createClient();
   const [{ data: post, error }, user] = await Promise.all([
     supabase

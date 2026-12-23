@@ -148,7 +148,9 @@ export function PostForm({
 
     setIsSaving(true);
     try {
-      const result = await savePost({ postId, mode }, submitted);
+      // 에디터가 만든 속성(attrs) 객체는 서버로 그대로 보내면 깨지므로 일반 객체로 바꿉니다.
+      const content = JSON.parse(JSON.stringify(submitted.content));
+      const result = await savePost({ postId, mode }, { ...submitted, content });
       if (!result.ok) {
         if (result.postId) setPostId(result.postId);
         setFieldErrors(result.fieldErrors ?? {});

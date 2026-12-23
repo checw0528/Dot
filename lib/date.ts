@@ -18,5 +18,7 @@ export function formatDateTime(date: string | number | Date): string {
 }
 
 export function formatRelative(date: string | number | Date): string {
+  // DB 시계가 조금 빠르면 방금 쓴 글이 '1분 미만 후'로 나오므로 1분 안은 따로 표시합니다.
+  if (Date.now() - new Date(date).getTime() < 60_000) return '방금 전';
   return formatDistanceToNow(new Date(date), { addSuffix: true, locale: ko });
 }
