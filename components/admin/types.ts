@@ -1,18 +1,25 @@
+import type { SuspensionDuration } from './suspension';
+
+export type UserRole = 'user' | 'admin';
+export type UserStatus = 'active' | 'suspended' | 'withdrawn';
+
 export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: '관리자' | '회원';
-  status: '정상' | '정지' | '탈퇴';
-  suspensionPeriod?: string;
-  isMe?: boolean;
+  role: UserRole;
+  status: UserStatus;
+  suspendedDuration: SuspensionDuration | null;
+  isMe: boolean;
   joinedAt: string;
 };
+
+export type FoundUser = AdminUser & { postCount: number };
 
 export type PostStatus = '공개' | '비공개' | '임시저장';
 
 export type AdminPost = {
-  id: string;
+  id: number;
   title: string;
   authorName: string;
   category: string;
@@ -21,47 +28,67 @@ export type AdminPost = {
 };
 
 export type AdminComment = {
-  id: string;
+  id: number;
   content: string;
   kind: '댓글' | '답글';
+  isEdited: boolean;
   authorName: string;
   postTitle: string;
   createdAt: string;
 };
 
-export type FoundUser = {
-  id: string;
-  name: string;
-  email: string;
-  joinedAt: string;
-  postCount: number;
+export type AdminStats = {
+  totalUsers: number;
+  suspendedUsers: number;
+  totalPosts: number;
+  totalComments: number;
 };
 
+export type PagedList<Item> = { items: Item[]; totalCount: number };
+
+export type SearchType = 'all' | 'users' | 'posts' | 'comments';
+
 export type SearchResult = {
+  counts: Record<SearchType, number>;
   users: FoundUser[];
   posts: AdminPost[];
   comments: AdminComment[];
 };
 
-export type SearchType = 'all' | 'users' | 'posts' | 'comments';
+export type NamedItem = { id: number; name: string };
 
-export type Tool = { id: string; name: string; fields: string[] };
+export type Tool = NamedItem & {
+  categoryIds: number[];
+  isActive: boolean;
+  sortOrder: number;
+};
 
-export type DeleteTarget = 'category' | 'postType' | 'tool';
+export type DeleteTarget = 'category' | 'workType' | 'tool';
+
+// 회원의 발행된 게시글. date는 한국 날짜 (YYYY-MM-DD)
+export type GrowthPost = {
+  id: number;
+  title: string;
+  date: string;
+  workType: string;
+  category: string;
+  isPublic: boolean;
+};
 
 export type GrowthSnapshotData = {
   label: string;
   badge: string;
   monthlyCounts: { month: string; count: number }[];
   shares: { label: string; percent: number }[];
-  shareCaption: string;
 };
 
-export type Milestone = {
-  id: string;
-  date: string;
-  tag: string;
-  title: string;
-  description: string;
-  tooltip: string;
+export type GrowthComparison = {
+  id: number;
+  name: string;
+  period: string;
+  before: GrowthSnapshotData;
+  after: GrowthSnapshotData;
+  summary: string;
 };
+
+export type UserGrowthData = { posts: GrowthPost[]; comparisons: GrowthComparison[] };

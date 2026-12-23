@@ -1,9 +1,8 @@
 type ShareChartProps = {
   shares: { label: string; percent: number }[];
-  caption: string;
 };
 
-export function ShareChart({ shares, caption }: ShareChartProps) {
+export function ShareChart({ shares }: ShareChartProps) {
   return (
     <div className="flex flex-1 flex-col gap-1 p-(--space-xs) text-(length:--fs-caption) leading-4 font-medium text-(--text-sub)">
       <h4 className="flex items-center justify-between text-(length:--fs-h3) leading-7 text-(--text-default)">
@@ -26,7 +25,7 @@ export function ShareChart({ shares, caption }: ShareChartProps) {
           </li>
         ))}
       </ul>
-      <p>{caption}</p>
+      <p>{shares.length === 0 ? '이 기간에는 작업물이 없어요.' : '작업 유형 기준 비율'}</p>
     </div>
   );
 }

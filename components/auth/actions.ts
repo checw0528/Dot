@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
@@ -9,7 +10,15 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthErrorMessage } from './auth-errors';
 import { ROUTES } from './auth-routes';
 import { getCurrentUser } from './get-current-user';
-import { loginSchema, NICKNAME_ERROR, nicknameSchema, signupSchema } from './schemas';
+import { getResetSession } from './reset-session';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  NICKNAME_ERROR,
+  nicknameSchema,
+  resetPasswordSchema,
+  signupSchema,
+} from './schemas';
 
 import type { ActionResult } from './types';
 
@@ -103,6 +112,66 @@ export async function checkNickname(nickname: string): Promise<ActionResult> {
     };
   }
   return { ok: true };
+}
+
+export async function sendPasswordResetEmail(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: INVALID_INPUT_MESSAGE,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  const origin = (await headers()).get('origin');
+  if (!origin) return { ok: false, message: getAuthErrorMessage(undefined) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}${ROUTES.authCallback}`, // 콜백이 /reset-password로 보낸다
+  });
+  if (error) {
+    console.error('[sendPasswordResetEmail]', error);
+    return { ok: false, message: getAuthErrorMessage(error.code) };
+  }
+  return { ok: true }; // 가입하지 않은 이메일도 성공으로 온다 (가입 여부를 알려 주지 않는다)
+}
+
+export async function resetPassword(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const session = await getResetSession(supabase);
+  if (session.status !== 'ready') {
+    return { ok: false, message: '재설정 링크가 만료됐어요. 메일을 다시 받아 주세요.' };
+  }
+
+  const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: INVALID_INPUT_MESSAGE,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    console.error('[resetPassword]', error);
+    return { ok: false, message: getAuthErrorMessage(error.code) };
+  }
+
+  // 모든 기기에서 로그아웃하고 새 비밀번호로 다시 로그인하게 한다
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'global' });
+  if (signOutError) console.error('[resetPassword] 로그아웃 실패', signOutError);
+
+  revalidatePath('/', 'layout');
+  redirect(ROUTES.passwordReset);
 }
 
 export async function logout() {

@@ -1,20 +1,52 @@
+import { ROUTES } from './admin-routes';
 import { AdminPageHeader } from './AdminPageHeader';
 import { AdminSummary } from './AdminSummary';
 import { CommentSection } from './CommentSection';
-import { MOCK_COMMENTS, MOCK_POSTS, MOCK_USERS } from './mock-data';
 import { PostSection } from './PostSection';
+import { getAdminComments, getAdminPosts, getAdminStats, getAdminUsers } from './queries';
 import { UserSection } from './UserSection';
 
-export function AdminDashboard() {
+export type DashboardPages = { users: number; posts: number; comments: number };
+
+type AdminDashboardProps = {
+  pages: DashboardPages;
+  today: string;
+};
+
+export async function AdminDashboard({ pages, today }: AdminDashboardProps) {
+  const [stats, users, posts, comments] = await Promise.all([
+    getAdminStats(),
+    getAdminUsers(pages.users),
+    getAdminPosts(pages.posts),
+    getAdminComments(pages.comments),
+  ]);
+
+  // 한 표의 페이지를 넘겨도 다른 표의 페이지는 그대로 둔다
+  const getHref = (section: keyof DashboardPages) => (page: number) => {
+    const next = { ...pages, [section]: page };
+    const query = new URLSearchParams({
+      users: String(next.users),
+      posts: String(next.posts),
+      comments: String(next.comments),
+    });
+    return `${ROUTES.admin}?${query}`;
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-298.5 flex-col gap-8 px-(--page-padding-x) py-8">
       <div className="flex flex-col gap-(--space-sm)">
         <AdminPageHeader />
-        <AdminSummary />
+        <AdminSummary stats={stats} />
       </div>
-      <UserSection users={MOCK_USERS} />
-      <PostSection posts={MOCK_POSTS} />
-      <CommentSection comments={MOCK_COMMENTS} />
+      <UserSection
+        users={users}
+        suspendedCount={stats?.suspendedUsers}
+        page={pages.users}
+        today={today}
+        getHref={getHref('users')}
+      />
+      <PostSection posts={posts} page={pages.posts} getHref={getHref('posts')} />
+      <CommentSection comments={comments} page={pages.comments} getHref={getHref('comments')} />
     </main>
   );
 }

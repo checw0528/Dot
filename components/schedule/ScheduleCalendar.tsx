@@ -11,18 +11,24 @@ import { CalendarCell } from './CalendarCell';
 import { DaySchedulesModal } from './DaySchedulesModal';
 import { ScheduleModal } from './ScheduleModal';
 
-import type { Schedule } from './types';
+import type { DeleteSchedule, SaveSchedule, Schedule } from './types';
 
 type ScheduleCalendarProps = {
   schedules: Schedule[];
   today: string;
-  isMock?: boolean; // 가짜 데이터 화면(관리자)에서는 저장하지 않는다
+  saveAction?: SaveSchedule; // 없으면 내 일정으로 저장한다
+  deleteAction?: DeleteSchedule;
 };
 
 const ARROW_CLASS =
   'absolute top-1/2 max-sm:top-96 z-10 flex size-9 cursor-pointer items-center justify-center rounded-(--radius-pill) border border-(--border-default) bg-(--bg-default)';
 
-export function ScheduleCalendar({ schedules, today, isMock }: ScheduleCalendarProps) {
+export function ScheduleCalendar({
+  schedules,
+  today,
+  saveAction,
+  deleteAction,
+}: ScheduleCalendarProps) {
   const [yearMonth, setYearMonth] = useState(() => toYearMonth(today));
   const [isCreating, setIsCreating] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
@@ -105,7 +111,8 @@ export function ScheduleCalendar({ schedules, today, isMock }: ScheduleCalendarP
         <ScheduleModal
           schedule={editingSchedule}
           today={today}
-          isMock={isMock}
+          saveAction={saveAction}
+          deleteAction={deleteAction}
           onClose={handleModalClose}
           onDone={showToast}
         />

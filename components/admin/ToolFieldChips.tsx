@@ -1,29 +1,31 @@
+import type { NamedItem } from './types';
+
 type ToolFieldChipsProps = {
-  fields: string[];
-  selectedFields: string[];
-  onChange: (selectedFields: string[]) => void;
+  categories: NamedItem[];
+  selectedIds: number[];
+  onChange: (selectedIds: number[]) => void;
 };
 
-export function ToolFieldChips({ fields, selectedFields, onChange }: ToolFieldChipsProps) {
-  const handleClick = (field: string) => {
+export function ToolFieldChips({ categories, selectedIds, onChange }: ToolFieldChipsProps) {
+  const handleClick = (id: number) => {
     onChange(
-      selectedFields.includes(field)
-        ? selectedFields.filter((selected) => selected !== field)
-        : [...selectedFields, field],
+      selectedIds.includes(id)
+        ? selectedIds.filter((selected) => selected !== id)
+        : [...selectedIds, id],
     );
   };
 
   return (
     <div className="col-span-4 flex flex-wrap gap-1">
-      {fields.map((field) => (
+      {categories.map(({ id, name }) => (
         <button
-          key={field}
+          key={id}
           type="button"
-          aria-pressed={selectedFields.includes(field)}
-          onClick={() => handleClick(field)}
+          aria-pressed={selectedIds.includes(id)}
+          onClick={() => handleClick(id)}
           className="h-5 cursor-pointer rounded-lg border border-(--border-default) bg-(--bg-default) px-(--space-xs) text-(--text-sub) aria-pressed:border-(--bg-charcoal) aria-pressed:bg-(--bg-charcoal) aria-pressed:text-(--text-inverse)"
         >
-          {field}
+          {name}
         </button>
       ))}
     </div>

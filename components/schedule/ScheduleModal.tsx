@@ -16,12 +16,13 @@ import { TypeField } from './TypeField';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
 import type { ActionResult } from '@/components/auth/types';
-import type { Schedule, ScheduleFieldErrors } from './types';
+import type { DeleteSchedule, SaveSchedule, Schedule, ScheduleFieldErrors } from './types';
 
 type ScheduleModalProps = {
   schedule: Schedule | null; // null이면 새 일정 등록
   today: string;
-  isMock?: boolean;
+  saveAction?: SaveSchedule; // 없으면 내 일정으로 저장한다
+  deleteAction?: DeleteSchedule;
   onClose: () => void;
   onDone?: (message: string) => void; // 저장이나 삭제가 끝났을 때 보여줄 알림
 };
@@ -29,7 +30,8 @@ type ScheduleModalProps = {
 export function ScheduleModal({
   schedule,
   today,
-  isMock = false,
+  saveAction = saveSchedule,
+  deleteAction = deleteSchedule,
   onClose,
   onDone,
 }: ScheduleModalProps) {
@@ -43,8 +45,8 @@ export function ScheduleModal({
   const isPending = isSaving || isDeleting;
   const saveError = result?.ok === false && !result.fieldErrors ? result.message : '';
 
-  async function submitSchedule(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await saveSchedule(prev, formData);
+  async function submitSchedule(_prev: ActionResult | null, formData: FormData) {
+    const nextResult = await saveAction(formData);
     if (nextResult.ok) {
       onClose();
       onDone?.(schedule ? '일정을 저장했어요.' : '일정을 등록했어요.');
@@ -63,8 +65,7 @@ export function ScheduleModal({
     if (!parsed.success) return;
 
     setDeleteError('');
-    if (isMock) onClose();
-    else startTransition(() => submitAction(formData));
+    startTransition(() => submitAction(formData));
   };
 
   const handleChange = (event: ChangeEvent<HTMLFormElement>) => {
@@ -79,12 +80,8 @@ export function ScheduleModal({
       setIsDeleteAsked(true);
       return;
     }
-    if (isMock) {
-      onClose();
-      return;
-    }
     startDeleting(async () => {
-      const deleteResult = await deleteSchedule(schedule.id);
+      const deleteResult = await deleteAction(schedule.id);
       if (deleteResult.ok) {
         onClose();
         onDone?.('일정을 삭제했어요.');

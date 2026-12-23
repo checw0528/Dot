@@ -1,12 +1,19 @@
 import { clsx } from 'clsx';
 
+import { AdminLoadError } from './AdminLoadError';
+import { AdminPagination } from './AdminPagination';
 import { AdminSection } from './AdminSection';
 import { AdminTable } from './AdminTable';
+import { DeleteCommentButton } from './DeleteCommentButton';
+import { EditCommentButton } from './EditCommentButton';
+import { ADMIN_PAGE_SIZE } from './queries';
 
-import type { AdminComment } from './types';
+import type { AdminComment, PagedList } from './types';
 
 type CommentSectionProps = {
-  comments: AdminComment[];
+  comments: PagedList<AdminComment> | null;
+  page: number;
+  getHref: (page: number) => string;
 };
 
 const COLUMNS = [
@@ -18,46 +25,61 @@ const COLUMNS = [
   { label: '관리', className: 'text-right' },
 ];
 
-export function CommentSection({ comments }: CommentSectionProps) {
+export function CommentSection({ comments, page, getHref }: CommentSectionProps) {
   return (
     <AdminSection
       id="comments"
       title="댓글 관리"
       description="모든 댓글과 답글(탈퇴한 사용자의 댓글 포함)을 조회하고 수정·삭제해요."
-      summary={`전체 ${comments.length}건`}
+      summary={comments ? `전체 ${comments.totalCount}건` : ''}
     >
-      <AdminTable label="댓글 목록" columns={COLUMNS} isInset>
-        {comments.map((comment) => (
-          <tr key={comment.id}>
-            <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
-              {comment.content}
-            </td>
-            <td>
-              <span
-                className={clsx(
-                  'inline-block rounded-(--radius-pill) px-2.5 py-1 whitespace-nowrap text-(--text-default)',
-                  comment.kind === '답글' ? 'bg-(--border-default)' : 'bg-(--bg-sub)',
-                )}
-              >
-                {comment.kind}
-              </span>
-            </td>
-            <td className="text-(length:--fs-body-sub) font-normal">{comment.authorName}</td>
-            <td>{comment.postTitle}</td>
-            <td>{comment.createdAt}</td>
-            <td>
-              <div className="flex justify-end gap-3 whitespace-nowrap">
-                <button type="button" className="cursor-pointer text-(--text-link)">
-                  수정
-                </button>
-                <button type="button" className="cursor-pointer text-(--point-error)">
-                  삭제
-                </button>
-              </div>
-            </td>
-          </tr>
-        ))}
-      </AdminTable>
+      {comments ? (
+        <>
+          <AdminTable label="댓글 목록" columns={COLUMNS} isInset>
+            {comments.items.map((comment) => (
+              <tr key={comment.id}>
+                <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
+                  {comment.content}
+                  {comment.isEdited && ' (수정됨)'}
+                </td>
+                <td>
+                  <span
+                    className={clsx(
+                      'inline-block rounded-(--radius-pill) px-2.5 py-1 whitespace-nowrap text-(--text-default)',
+                      comment.kind === '답글' ? 'bg-(--border-default)' : 'bg-(--bg-sub)',
+                    )}
+                  >
+                    {comment.kind}
+                  </span>
+                </td>
+                <td className="text-(length:--fs-body-sub) font-normal">{comment.authorName}</td>
+                <td>{comment.postTitle}</td>
+                <td>{comment.createdAt}</td>
+                <td>
+                  <div className="flex justify-end gap-3 whitespace-nowrap">
+                    <EditCommentButton
+                      comment={comment}
+                      className="cursor-pointer text-(--text-link)"
+                    />
+                    <DeleteCommentButton
+                      comment={comment}
+                      className="cursor-pointer text-(--point-error)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </AdminTable>
+          <AdminPagination
+            label="댓글 목록 페이지"
+            page={page}
+            pageCount={Math.ceil(comments.totalCount / ADMIN_PAGE_SIZE)}
+            getHref={getHref}
+          />
+        </>
+      ) : (
+        <AdminLoadError label="댓글 목록" />
+      )}
     </AdminSection>
   );
 }

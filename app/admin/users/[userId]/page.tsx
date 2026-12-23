@@ -1,7 +1,8 @@
-import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 
-import { MOCK_USERS } from '@/components/admin/mock-data';
+import { AdminGate } from '@/components/admin/AdminGate';
+import { getAdminUserName } from '@/components/admin/queries';
+import { userIdSchema } from '@/components/admin/schemas';
 import { UserGrowth } from '@/components/admin/UserGrowth';
 
 type AdminUserPageProps = {
@@ -10,16 +11,16 @@ type AdminUserPageProps = {
 
 export default function AdminUserPage({ params }: AdminUserPageProps) {
   return (
-    <Suspense>
+    <AdminGate>
       <UserGrowthById params={params} />
-    </Suspense>
+    </AdminGate>
   );
 }
 
 async function UserGrowthById({ params }: AdminUserPageProps) {
   const { userId } = await params;
-  const user = MOCK_USERS.find(({ id }) => id === userId);
-  if (!user) notFound();
+  const userName = userIdSchema.safeParse(userId).success ? await getAdminUserName(userId) : null;
+  if (!userName) notFound();
 
-  return <UserGrowth userName={user.name} />;
+  return <UserGrowth userId={userId} userName={userName} />;
 }
