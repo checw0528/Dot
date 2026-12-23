@@ -1,29 +1,27 @@
+import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
+import { formatDots } from './growth-dates';
+import { getGrowthHref, TIMELINE_RANGES } from './growth-query';
 import { GrowthBadge } from './GrowthBadge';
-import { PeriodPicker } from './PeriodPicker';
 import { TimelineEventItem } from './TimelineEventItem';
-import { WORK_TYPE_LABELS } from './work-types';
+import { TimelinePeriodPicker } from './TimelinePeriodPicker';
 
-import type { DateRange, TimelineEvent } from './types';
-
-const TIMELINE_RANGES = ['최근 6개월 (기본)', '올해 전체', '작년~올해'] as const;
+import type { GrowthQuery } from './growth-query';
+import type { DateRange, GrowthPost } from './types';
 
 type TimelineSectionProps = {
-  events: TimelineEvent[];
-  calendarMonth: string;
-  selectedPeriod: DateRange;
-  isPeriodDialogOpen: boolean;
+  posts: GrowthPost[];
+  workTypes: string[];
+  period: DateRange;
+  query: GrowthQuery;
+  today: string;
 };
 
-// TODO: 기간 버튼을 연결하면 ?range= 쿼리를 바꾸는 링크로 바꾼다.
-export function TimelineSection({
-  events,
-  calendarMonth,
-  selectedPeriod,
-  isPeriodDialogOpen,
-}: TimelineSectionProps) {
-  const hasEvents = events.length > 0;
+export function TimelineSection({ posts, workTypes, period, query, today }: TimelineSectionProps) {
+  const hasPosts = posts.length > 0;
+  const selectedRange = TIMELINE_RANGES.find(({ key }) => key === query.range);
+  const rangeLabel = selectedRange?.label.replace(' (기본)', '') ?? '기간 맞춤설정';
 
   return (
     <section aria-labelledby="timeline-title" className="relative mt-(--space-lg)">
@@ -35,49 +33,46 @@ export function TimelineSection({
           >
             활동 타임라인
           </h2>
-          <PeriodPicker
-            title="기간 맞춤설정"
-            triggerLabel="타임라인 기간 설정"
-            triggerClassName="block cursor-pointer"
-            calendarMonth={calendarMonth}
-            selectedPeriod={selectedPeriod}
-            isInitiallyOpen={isPeriodDialogOpen}
-          >
-            <GrowthBadge tone="outline">기간: 2026.07 ~ 2026.12</GrowthBadge>
-          </PeriodPicker>
+          <TimelinePeriodPicker period={period} query={query} today={today}>
+            <GrowthBadge tone="outline">
+              기간: {formatDots(period.startDate.slice(0, 7))} ~{' '}
+              {formatDots(period.endDate.slice(0, 7))}
+            </GrowthBadge>
+          </TimelinePeriodPicker>
         </div>
         <p className="type-caption text-(--text-sub)">
-          순서: 최근 6개월 · {events.length}개 마일스톤
+          {rangeLabel} · {posts.length}개 마일스톤
         </p>
       </div>
 
       <div className="flex min-h-112.5 flex-col rounded-(--radius-md) border border-(--border-default) p-(--space-sm)">
         <div className="flex flex-wrap items-center justify-between gap-(--space-xs)">
           <ul className="flex flex-wrap gap-1.5">
-            {TIMELINE_RANGES.map((range, index) => (
-              <li key={range} className="flex">
-                <button
-                  type="button"
-                  aria-pressed={index === 0}
-                  className="type-caption h-6.5 cursor-pointer rounded-full border border-(--border-default) bg-(--bg-sub) px-2.5 aria-pressed:border-(--button-primary) aria-pressed:bg-(--button-primary) aria-pressed:text-(--text-inverse)"
+            {TIMELINE_RANGES.map(({ key, label }) => (
+              <li key={key} className="flex">
+                <Link
+                  href={getGrowthHref({ ...query, range: key, customPeriod: null })}
+                  scroll={false}
+                  aria-current={key === query.range ? 'true' : undefined}
+                  className="type-caption flex h-6.5 items-center rounded-full border border-(--border-default) bg-(--bg-sub) px-2.5 aria-[current=true]:border-(--button-primary) aria-[current=true]:bg-(--button-primary) aria-[current=true]:text-(--text-inverse)"
                 >
-                  {range}
-                </button>
+                  {label}
+                </Link>
               </li>
             ))}
           </ul>
           <p className="type-caption text-(--text-sub)">타임라인 보기 · 날짜별 정렬 · 기간 설정</p>
         </div>
 
-        {hasEvents ? (
+        {hasPosts ? (
           // 카드에 마우스를 올리면 나오는 설명이 잘리지 않도록 위쪽 여백을 둔다.
           <ol
             aria-label="활동 목록"
             tabIndex={0}
             className="my-auto flex overflow-x-auto pt-(--space-lg) pb-(--space-xs)"
           >
-            {events.map((event) => (
-              <TimelineEventItem key={event.id} event={event} />
+            {posts.map((post) => (
+              <TimelineEventItem key={post.id} post={post} />
             ))}
           </ol>
         ) : (
@@ -94,12 +89,9 @@ export function TimelineSection({
             <li className="flex items-center gap-1 before:size-2 before:rounded-full before:bg-(--point-purple)">
               비공개
             </li>
-            <li>
-              {WORK_TYPE_LABELS.portfolio} · {WORK_TYPE_LABELS.project} ·{' '}
-              {WORK_TYPE_LABELS.activity}
-            </li>
+            <li>{workTypes.join(' · ')}</li>
           </ul>
-          {hasEvents && (
+          {hasPosts && (
             <p className="flex items-center gap-1 text-(--text-sub)">
               <ArrowLeft className="size-3" aria-hidden />
               좌우로 스크롤하여 더 많은 활동을 확인하세요

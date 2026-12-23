@@ -1,23 +1,26 @@
+import Link from 'next/link';
 import { Columns2 } from 'lucide-react';
 
+import { MAX_COMPARISON_COUNT } from './comparison-rules';
 import { ComparisonDetailCard } from './ComparisonDetailCard';
+import { formatDots } from './growth-dates';
+import { getGrowthHref } from './growth-query';
 import { GrowthBadge } from './GrowthBadge';
 
-import type { ComparisonDetail, RegisteredComparison } from './types';
+import type { Comparison } from './types';
 
 type RegisteredComparisonSectionProps = {
-  comparisons: RegisteredComparison[];
-  selectedDetail: ComparisonDetail;
-  maxCount: number;
+  comparisons: Comparison[];
+  selected: Comparison | undefined;
 };
 
 export function RegisteredComparisonSection({
   comparisons,
-  selectedDetail,
-  maxCount,
+  selected,
 }: RegisteredComparisonSectionProps) {
   return (
     <section
+      id="registered-comparison"
       aria-labelledby="registered-comparison-title"
       className="mt-(--space-lg) rounded-(--radius-md) border border-(--text-muted) p-(--space-sm)"
     >
@@ -29,39 +32,50 @@ export function RegisteredComparisonSection({
           <Columns2 className="size-4" aria-hidden />
           등록된 Before & After 비교
         </h2>
-        <GrowthBadge tone="outline">
-          {selectedDetail.name} 선택 중 (최대 {maxCount}개)
-        </GrowthBadge>
+        {selected && (
+          <GrowthBadge tone="outline">
+            {selected.name} 선택 중 (최대 {MAX_COMPARISON_COUNT}개)
+          </GrowthBadge>
+        )}
       </div>
 
-      <div className="mt-(--space-xs) grid gap-(--space-sm) lg:grid-cols-12">
-        <ul className="grid gap-1 sm:grid-cols-3 lg:col-span-5">
-          {comparisons.map(({ id, name, title, period }) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={name === selectedDetail.name}
-                className="group flex h-36 w-full cursor-pointer flex-col justify-between rounded-(--radius-sm) border border-(--border-default) bg-(--bg-sub) p-(--space-xs) text-left aria-pressed:border-2 aria-pressed:border-(--button-primary) aria-pressed:bg-(--border-default)"
-              >
-                <span className="type-caption flex w-full justify-between">
-                  {name}
-                  <span className="text-(--text-sub) group-aria-pressed:hidden">선택 가능</span>
-                </span>
-                <span className="text-(length:--fs-body-sub) leading-5.5 font-medium tracking-tight">
-                  {title}
-                </span>
-                <span className="type-caption text-(--text-sub)">
-                  {period.startDate} ~<br />
-                  {period.endDate}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="lg:col-span-7">
-          <ComparisonDetailCard detail={selectedDetail} />
+      {selected ? (
+        <div className="mt-(--space-xs) grid gap-(--space-sm) lg:grid-cols-12">
+          <ul className="grid gap-1 sm:grid-cols-3 lg:col-span-5">
+            {comparisons.map(({ id, name, before, after, changeSummary }) => (
+              <li key={id}>
+                <Link
+                  href={getGrowthHref({ isManaging: true, comparisonId: id })}
+                  scroll={false}
+                  aria-current={id === selected.id ? 'true' : undefined}
+                  className="group flex h-36 w-full flex-col justify-between rounded-(--radius-sm) border border-(--border-default) bg-(--bg-sub) p-(--space-xs) text-left aria-[current=true]:border-2 aria-[current=true]:border-(--button-primary) aria-[current=true]:bg-(--border-default)"
+                >
+                  <span className="type-caption flex w-full justify-between">
+                    {name}
+                    <span className="text-(--text-sub) group-aria-[current=true]:hidden">
+                      선택 가능
+                    </span>
+                  </span>
+                  <span className="line-clamp-2 text-(length:--fs-body-sub) leading-5.5 font-medium tracking-tight wrap-anywhere">
+                    {changeSummary || '변화 요약 없음'}
+                  </span>
+                  <span className="type-caption text-(--text-sub)">
+                    {formatDots(before.startDate)} ~<br />
+                    {formatDots(after.endDate)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="lg:col-span-7">
+            <ComparisonDetailCard comparison={selected} />
+          </div>
         </div>
-      </div>
+      ) : (
+        <p className="py-(--space-lg) text-center text-(length:--fs-body-sub) text-(--text-sub)">
+          아직 등록한 비교가 없어요. 아래에서 첫 비교를 등록해 보세요.
+        </p>
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { io } from 'next/cache';
 
 import { getCurrentUser } from '@/lib/auth';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 import { getImageIds, type ContentNode } from './content';
@@ -90,6 +91,22 @@ export async function getEditablePost(postId: number): Promise<EditablePost | nu
     })),
   };
 }
+
+// 볼 수 없는 글이 '없는 글(404)'인지 '권한 없는 글'인지 구분할 때만 씁니다.
+// RLS로는 둘을 구분할 수 없어 서버 전용 클라이언트로 있는지만 확인하고, 글 내용은 읽지 않습니다.
+export const hasPost = cache(async (postId: number) => {
+  await io();
+  const { data, error } = await createAdminClient()
+    .from('posts')
+    .select('id')
+    .eq('id', postId)
+    .maybeSingle();
+  if (error) {
+    console.error('[hasPost]', error);
+    return true; // 확인하지 못하면 권한 없음으로 안내합니다.
+  }
+  return data !== null;
+});
 
 // generateMetadata와 화면이 함께 써도 한 번만 조회합니다. 볼 수 없는 글은 RLS가 막아 null입니다.
 export const getPostDetail = cache(async (postId: number) => {

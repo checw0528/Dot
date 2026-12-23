@@ -14,9 +14,9 @@ type PeriodPickerProps = {
   triggerClassName: string;
   title?: string;
   align?: 'left' | 'right';
-  calendarMonth: string;
-  selectedPeriod: DateRange;
-  isInitiallyOpen?: boolean;
+  period: DateRange | null;
+  today: string;
+  onApply: (period: DateRange) => void;
 };
 
 // 누른 버튼 바로 아래에 달력을 띄운다. 바깥을 누르거나 Esc 키를 누르면 닫힌다.
@@ -26,11 +26,11 @@ export function PeriodPicker({
   triggerClassName,
   title,
   align = 'left',
-  calendarMonth,
-  selectedPeriod,
-  isInitiallyOpen = false,
+  period,
+  today,
+  onApply,
 }: PeriodPickerProps) {
-  const [isOpen, setIsOpen] = useState(isInitiallyOpen);
+  const [isOpen, setIsOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -63,6 +63,11 @@ export function PeriodPicker({
     triggerRef.current?.focus();
   };
 
+  const handleApply = (nextPeriod: DateRange) => {
+    onApply(nextPeriod);
+    handleClose();
+  };
+
   return (
     <div ref={pickerRef} className="sm:relative">
       <button
@@ -85,8 +90,9 @@ export function PeriodPicker({
         >
           <PeriodDialog
             title={title}
-            calendarMonth={calendarMonth}
-            selectedPeriod={selectedPeriod}
+            period={period}
+            today={today}
+            onApply={handleApply}
             onClose={handleClose}
           />
         </div>
