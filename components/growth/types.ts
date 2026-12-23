@@ -1,5 +1,4 @@
-export type WorkType = 'project' | 'portfolio' | 'activity';
-
+// 날짜는 모두 한국 시간 기준 'YYYY-MM-DD'이다. 화면에는 formatDots로 바꿔 보여준다.
 export type DateRange = {
   startDate: string;
   endDate: string;
@@ -7,7 +6,7 @@ export type DateRange = {
 
 export type GrowthSummary = {
   postCount: number;
-  latestDate: string;
+  latestDate: string | null;
 };
 
 export type MonthlyCount = {
@@ -16,47 +15,37 @@ export type MonthlyCount = {
 };
 
 export type WorkTypeRatio = {
-  workType: WorkType;
+  name: string;
   percent: number;
 };
 
 export type PeriodStats = DateRange & {
+  totalCount: number;
   monthlyCounts: MonthlyCount[];
   workTypeRatios: WorkTypeRatio[];
 };
 
 export type Comparison = {
-  id: string;
+  id: number;
   name: string;
   before: PeriodStats;
   after: PeriodStats;
-  growthCount: number;
   changeSummary: string;
 };
 
-export type TimelineEvent = {
-  id: string;
+export type ComparisonInput = {
+  before: DateRange;
+  after: DateRange;
+  summary: string;
+};
+
+export type GrowthPost = {
+  id: number;
   date: string;
   title: string;
-  workType: WorkType;
+  workType: string;
   isPublic: boolean;
-  description?: string;
-};
-
-export type RegisteredComparison = {
-  id: string;
-  name: string;
-  title: string;
-  period: DateRange;
-};
-
-export type ComparisonDetail = {
-  name: string;
-  title: string;
-  before: DateRange & { postCount: number };
-  after: DateRange & { postCount: number };
-  changeSummary: string;
-  workTypeRatios: WorkTypeRatio[];
+  description: string;
 };
 
 export type PeriodError = {
@@ -64,5 +53,5 @@ export type PeriodError = {
   title: string;
   label: string;
   value: string;
-  messages: string[];
+  message: string;
 };
