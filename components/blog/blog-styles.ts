@@ -1,5 +1,19 @@
 // 블로그 화면 전용 스타일
 export const BLOG_CSS = `
+.dtb-dot {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* 데스크톱·태블릿은 피그마 프레임(1440px) 비율로 맞춥니다. 모바일은 글자가 작아지지 않게 그대로 둡니다.
+   JS로 재면 첫 화면이 크게 보였다가 줄어들어 CSS로 계산합니다. tan(atan2(a, b))는 a / b를 단위 없는 수로 만듭니다. */
+@media (min-width: 851px) {
+  .dtb-dot {
+    zoom: min(1, tan(atan2(100vw, 1440px)));
+  }
+}
+
 .dtb-dot .dtb-wrap {
   max-width: 1204px;
   margin: auto;
