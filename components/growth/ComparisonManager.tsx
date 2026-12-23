@@ -1,55 +1,37 @@
-import { ComparisonForm } from './ComparisonForm';
+import { MAX_COMPARISON_COUNT } from './comparison-rules';
+import { ComparisonEditor } from './ComparisonEditor';
 import { ComparisonManagerHeading } from './ComparisonManagerHeading';
-import { ComparisonSummaryForm } from './ComparisonSummaryForm';
-import { PeriodErrorList } from './PeriodErrorList';
 import { RegisteredComparisonSection } from './RegisteredComparisonSection';
 
-import type { ComparisonDetail, DateRange, PeriodError, RegisteredComparison } from './types';
-
-const MAX_COMPARISON_COUNT = 3;
+import type { GrowthQuery } from './growth-query';
+import type { Comparison } from './types';
 
 type ComparisonManagerProps = {
-  comparisons: RegisteredComparison[];
-  selectedDetail: ComparisonDetail;
-  errors: PeriodError[];
-  calendarMonth: string;
-  selectedPeriod: DateRange;
+  comparisons: Comparison[];
+  query: GrowthQuery;
+  today: string;
 };
 
-export function ComparisonManager({
-  comparisons,
-  selectedDetail,
-  errors,
-  calendarMonth,
-  selectedPeriod,
-}: ComparisonManagerProps) {
-  const isFull = comparisons.length >= MAX_COMPARISON_COUNT;
-  const countLabel = `${comparisons.length} / ${MAX_COMPARISON_COUNT}개${isFull ? ' (최대)' : ''}`;
+export function ComparisonManager({ comparisons, query, today }: ComparisonManagerProps) {
+  const count = comparisons.length;
+  const isFull = count >= MAX_COMPARISON_COUNT;
+  const countLabel = `${count} / ${MAX_COMPARISON_COUNT}개${isFull ? ' (최대)' : ''}`;
+  const requested = comparisons.find(({ id }) => id === query.comparisonId);
+  const selected = requested ?? comparisons[0];
+  const editing = query.isEditing && requested ? requested : null;
 
   return (
     <main className="w-full flex-1">
-      <ComparisonManagerHeading maxCount={MAX_COMPARISON_COUNT} countLabel={countLabel} />
+      <ComparisonManagerHeading countLabel={countLabel} />
       <div className="page flex flex-col gap-(--space-sm)">
-        <RegisteredComparisonSection
-          comparisons={comparisons}
-          selectedDetail={selectedDetail}
-          maxCount={MAX_COMPARISON_COUNT}
+        <RegisteredComparisonSection comparisons={comparisons} selected={selected} />
+        <ComparisonEditor
+          key={editing?.id ?? 'new'}
+          editing={editing}
+          comparisonCount={count}
+          countLabel={countLabel}
+          today={today}
         />
-        <div className="grid items-start gap-(--space-sm) lg:grid-cols-12">
-          <div className="flex flex-col gap-(--space-sm) lg:col-span-7">
-            <ComparisonForm
-              isFull={isFull}
-              maxCount={MAX_COMPARISON_COUNT}
-              countLabel={countLabel}
-              calendarMonth={calendarMonth}
-              selectedPeriod={selectedPeriod}
-            />
-            <ComparisonSummaryForm />
-          </div>
-          <div className="lg:col-span-5">
-            <PeriodErrorList errors={errors} maxCount={MAX_COMPARISON_COUNT} />
-          </div>
-        </div>
       </div>
     </main>
   );

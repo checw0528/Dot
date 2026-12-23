@@ -1,20 +1,22 @@
+import { formatDots } from './growth-dates';
+
 import type { MonthlyCount } from './types';
 
 const MAX_BAR_HEIGHT_REM = 2.5;
 
 type MonthlyCountChartProps = {
   monthlyCounts: MonthlyCount[];
+  totalCount: number;
   maxCount: number;
   isHighlighted: boolean;
 };
 
 export function MonthlyCountChart({
   monthlyCounts,
+  totalCount,
   maxCount,
   isHighlighted,
 }: MonthlyCountChartProps) {
-  const totalCount = monthlyCounts.reduce((total, { count }) => total + count, 0);
-
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between">
@@ -29,7 +31,12 @@ export function MonthlyCountChart({
         className="group mt-auto flex items-end gap-1.5 border-b-2 border-transparent pt-(--space-md) data-highlighted:border-(--border-default)"
       >
         {monthlyCounts.map(({ month, count }) => (
-          <li key={month} aria-label={`${month} ${count}건`} className="flex-1 text-center">
+          <li
+            key={month}
+            title={`${formatDots(month)} ${count}건`}
+            aria-label={`${formatDots(month)} ${count}건`}
+            className="flex-1 text-center"
+          >
             <span className="type-caption" aria-hidden>
               {count}
             </span>
