@@ -9,25 +9,30 @@ import { NewToolForm } from './NewToolForm';
 import { ToolRow } from './ToolRow';
 
 import type { ActionResult } from '@/components/auth/types';
+import type { MoveDirection } from './setting-order';
 import type { NamedItem, Tool } from './types';
 
 type ToolManagerProps = {
-  tools: Tool[];
+  savedTools: Tool[];
+  tools: Tool[]; // 고친 내용이 있으면 고친 값
   changedTools: Tool[];
   categories: NamedItem[];
   onAdd: (name: string, categoryIds: number[]) => Promise<ActionResult>;
   onChange: (tool: Tool) => void;
+  onMove: (id: number, direction: MoveDirection, visibleTools: Tool[]) => void;
   onDelete: (tool: Tool) => void;
 };
 
 const ALL_TAB: NamedItem = { id: 0, name: '전체 공용 도구' };
 
 export function ToolManager({
+  savedTools,
   tools,
   changedTools,
   categories,
   onAdd,
   onChange,
+  onMove,
   onDelete,
 }: ToolManagerProps) {
   const [activeTab, setActiveTab] = useState(categories[0] ?? ALL_TAB);
@@ -41,8 +46,13 @@ export function ToolManager({
     if (lastAddedName) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [lastAddedName]);
 
+  // 분야를 바꿔도 저장하기 전에는 원래 탭에 남겨 둔다
   const getToolsByTab = (tab: NamedItem) =>
-    tab.id === ALL_TAB.id ? tools : tools.filter((tool) => tool.categoryIds.includes(tab.id));
+    tools.filter(
+      ({ id }) =>
+        tab.id === ALL_TAB.id ||
+        savedTools.find((saved) => saved.id === id)?.categoryIds.includes(tab.id),
+    );
   const visibleTools = getToolsByTab(activeTab);
 
   const handleAdd = async (name: string, categoryIds: number[]) => {
@@ -106,10 +116,12 @@ export function ToolManager({
               <ToolRow
                 key={tool.id}
                 order={i + 1}
-                tool={changedTools.find(({ id }) => id === tool.id) ?? tool}
+                isLast={i === visibleTools.length - 1}
+                tool={tool}
                 isChanged={changedTools.some(({ id }) => id === tool.id)}
                 categories={categories}
                 onChange={onChange}
+                onMove={(direction) => onMove(tool.id, direction, visibleTools)}
                 onDelete={() => onDelete(tool)}
               />
             ))}

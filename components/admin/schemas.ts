@@ -5,6 +5,9 @@ import { SUSPENSION_DURATIONS } from './suspension';
 export const MAX_REASON_LENGTH = 200;
 export const MAX_TOOL_NAME_LENGTH = 50;
 
+export const MAX_SETTING_NAME_LENGTH = 20;
+export const MAX_SLUG_LENGTH = 50;
+
 export const userIdSchema = z.uuid();
 export const idSchema = z.number().int().positive();
 export const roleSchema = z.enum(['user', 'admin']);
@@ -43,6 +46,37 @@ export type ToolInput = z.infer<typeof toolSchema>;
 export const toolChangesSchema = z.array(toolSchema.extend({ id: idSchema }));
 
 export type ToolChange = z.infer<typeof toolChangesSchema>[number];
+
+// 카테고리와 작업 유형
+export const settingTargetSchema = z.enum(['category', 'workType']);
+
+const settingNameSchema = z
+  .string()
+  .trim()
+  .min(1, { error: '이름을 입력해 주세요.' })
+  .max(MAX_SETTING_NAME_LENGTH, {
+    error: `이름은 ${MAX_SETTING_NAME_LENGTH}자까지 입력할 수 있어요.`,
+  });
+
+export const newSettingSchema = z.object({
+  name: settingNameSchema,
+  slug: z
+    .string()
+    .trim()
+    .max(MAX_SLUG_LENGTH, { error: `주소는 ${MAX_SLUG_LENGTH}자까지 입력할 수 있어요.` })
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+      error: '주소는 영어 소문자, 숫자, 하이픈(-)으로 입력해 주세요.',
+    })
+    .refine((slug) => slug !== 'all', { error: "'all'은 전체 목록 주소라서 쓸 수 없어요." }),
+});
+
+export type NewSettingInput = z.infer<typeof newSettingSchema>;
+
+export const settingChangesSchema = z.array(
+  z.object({ id: idSchema, name: settingNameSchema, sortOrder: z.number().int().positive() }),
+);
+
+export type SettingChange = z.infer<typeof settingChangesSchema>[number];
 
 // admin_search_all이 돌려주는 JSON
 export const searchResponseSchema = z.object({

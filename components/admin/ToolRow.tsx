@@ -1,30 +1,49 @@
 import { clsx } from 'clsx';
 
+import { MoveButtons } from './MoveButtons';
+import { MAX_TOOL_NAME_LENGTH } from './schemas';
+import { SettingNameInput } from './SettingNameInput';
 import { ToolFieldChips } from './ToolFieldChips';
 
+import type { MoveDirection } from './setting-order';
 import type { NamedItem, Tool } from './types';
 
 type ToolRowProps = {
   order: number;
+  isLast: boolean;
   tool: Tool; // 고친 내용이 있으면 고친 값
   isChanged: boolean;
   categories: NamedItem[];
   onChange: (tool: Tool) => void;
+  onMove: (direction: MoveDirection) => void;
   onDelete: () => void;
 };
 
-export function ToolRow({ order, tool, isChanged, categories, onChange, onDelete }: ToolRowProps) {
+export function ToolRow({
+  order,
+  isLast,
+  tool,
+  isChanged,
+  categories,
+  onChange,
+  onMove,
+  onDelete,
+}: ToolRowProps) {
   return (
     <li className="grid min-h-17 grid-cols-12 items-center gap-(--space-xs) border-t border-(--border-default) px-(--space-sm) py-3">
-      <span className="px-1">{String(order).padStart(2, '0')}</span>
-      <span className="col-span-3 text-(length:--fs-body-sub) leading-4.5 font-bold break-words">
-        {tool.name}
-        {isChanged && (
-          <span className="ml-1 text-(length:--fs-caption) font-medium text-(--point-purple-dark)">
-            저장 전
-          </span>
-        )}
-      </span>
+      <div className="flex items-center gap-1">
+        <MoveButtons name={tool.name} isFirst={order === 1} isLast={isLast} onMove={onMove} />
+        {String(order).padStart(2, '0')}
+      </div>
+      <div className="col-span-3 flex">
+        <SettingNameInput
+          id={order}
+          name={tool.name}
+          maxLength={MAX_TOOL_NAME_LENGTH}
+          isChanged={isChanged}
+          onChange={(name) => onChange({ ...tool, name })}
+        />
+      </div>
       <ToolFieldChips
         categories={categories}
         selectedIds={tool.categoryIds}

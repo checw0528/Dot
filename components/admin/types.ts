@@ -57,13 +57,17 @@ export type SearchResult = {
 
 export type NamedItem = { id: number; name: string };
 
+export type Setting = NamedItem & { sortOrder: number };
+
 export type Tool = NamedItem & {
   categoryIds: number[];
   isActive: boolean;
   sortOrder: number;
 };
 
-export type DeleteTarget = 'category' | 'workType' | 'tool';
+export type SettingTarget = 'category' | 'workType';
+
+export type DeleteTarget = SettingTarget | 'tool';
 
 // 회원의 발행된 게시글. date는 한국 날짜 (YYYY-MM-DD)
 export type GrowthPost = {
