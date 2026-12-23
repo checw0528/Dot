@@ -24,9 +24,9 @@ const COVER_SLOT = {
 
 // 이 파일 전용 스타일 (Tailwind 클래스가 적용되지 않는 부분을 직접 지정)
 const CSS = `
-.is-drop { position: relative; min-height: 676px; border: 1px dashed var(--border-default); }
+.is-drop { position: relative; min-height: 320px; border: 1px dashed var(--border-default); }
 .is-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); } /* 키보드 접근은 유지하고 '파일 선택' 기본 버튼만 숨김 */
-.is-text { flex: 1; min-width: 0; }
+.is-text { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .is-progress { display: block; width: 100%; max-width: 650px; height: 6px; margin-top: var(--space-xs); border: 0; border-radius: 0; appearance: none; overflow: hidden; background: var(--button-primary); }
 .is-progress::-webkit-progress-bar { background: var(--button-primary); }
 .is-progress::-webkit-progress-value { background: var(--point-purple); }
@@ -118,7 +118,16 @@ export function ImageSection({
           {images.map((image, index) => (
             <li key={image.id} className={ROW}>
               <div className="flex flex-wrap items-center gap-(--space-xs)">
-                <ImageIcon className="size-8 rounded-(--radius-sm) bg-(--button-primary) p-(--space-xs) text-(--text-inverse)" />
+                <span className="relative size-16 shrink-0 overflow-hidden rounded-(--radius-sm) border border-(--border-default) bg-(--bg-sub)">
+                  {/* 아직 공개되지 않은 이미지라 최적화(캐시)를 거치지 않습니다 */}
+                  <Image
+                    src={ROUTES.image(image.id)}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                </span>
                 <div className="is-text">
                   <p className="type-caption">
                     {image.name}
@@ -127,42 +136,44 @@ export function ImageSection({
                     </span>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-label="위로"
-                  disabled={index === 0}
-                  className={SMALL}
-                  onClick={() => onSwap(image.id, images[index - 1].id)}
-                >
-                  <ArrowUp className="size-3" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="아래로"
-                  disabled={index === images.length - 1}
-                  className={SMALL}
-                  onClick={() => onSwap(image.id, images[index + 1].id)}
-                >
-                  <ArrowDown className="size-3" />
-                </button>
-                <label className={SMALL}>
-                  <RefreshCw className="size-3" />
-                  교체
-                  <input
-                    type="file"
-                    className="sr-only"
-                    accept={POST_IMAGE_ACCEPT}
-                    onChange={(event) => handleFileChange(event, image.id)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className={`${SMALL} text-(--point-error)`}
-                  onClick={() => onRemove(image.id)}
-                >
-                  <Trash2 className="size-3" />
-                  삭제
-                </button>
+                <div className="flex gap-(--space-xs)">
+                  <button
+                    type="button"
+                    aria-label="위로"
+                    disabled={index === 0}
+                    className={SMALL}
+                    onClick={() => onSwap(image.id, images[index - 1].id)}
+                  >
+                    <ArrowUp className="size-3" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="아래로"
+                    disabled={index === images.length - 1}
+                    className={SMALL}
+                    onClick={() => onSwap(image.id, images[index + 1].id)}
+                  >
+                    <ArrowDown className="size-3" />
+                  </button>
+                  <label className={SMALL}>
+                    <RefreshCw className="size-3" />
+                    교체
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept={POST_IMAGE_ACCEPT}
+                      onChange={(event) => handleFileChange(event, image.id)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={`${SMALL} text-(--point-error)`}
+                    onClick={() => onRemove(image.id)}
+                  >
+                    <Trash2 className="size-3" />
+                    삭제
+                  </button>
+                </div>
               </div>
             </li>
           ))}
