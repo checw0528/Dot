@@ -661,6 +661,9 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-work { overflow: hidden; }
 .dtb-dot .dtb-work .dtb-link { position: absolute; inset: 0; }
 .dtb-dot .dtb-work .dtb-shade { position: absolute; inset: 0; padding: 40px 32px; background: rgb(255 255 255 / .88); overflow-wrap: anywhere; pointer-events: none; }
+.dtb-dot .dtb-stat { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; }
+.dtb-dot .dtb-stat svg { width: 14px; height: 14px; }
+.dtb-dot .dtb-stat .dtb-liked { fill: var(--point-error); color: var(--point-error); }
 .dtb-dot .dtb-priv { padding: 2px 8px; border-radius: 6px; background: #fff; }
 .dtb-dot .dtb-acts a { font-size: 14px; }
 .dtb-dot .dtb-slot { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed var(--border-default); color: var(--text-muted); font-size: 14px; }
@@ -669,6 +672,31 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-pages a { color: var(--text-muted); }
 .dtb-dot .dtb-upload { position: relative; overflow: hidden; }
 .dtb-dot .dtb-upload img { object-fit: cover; }
+@media (max-width: 850px) {
+  /* 피그마 프레임에 맞춘 고정 폭과 위치를 풉니다 */
+  .dtb-dot .dtb-wrap:has(.dtb-hero) { width: auto; margin: 0; padding: 0 20px; }
+  .dtb-dot .dtb-wrap:has(.dtb-hero) > .dtb-right { position: static; margin-top: 12px; }
+  .dtb-dot .dtb-card, .dtb-dot .dtb-ph { width: 100%; margin-left: 0; margin-right: 0; }
+  .dtb-dot h2.dtb-big { height: auto; margin-left: 0; font-size: 32px; line-height: 40px; }
+  .dtb-dot .dtb-profile { height: auto; }
+  .dtb-dot .dtb-cover { height: 120px; }
+  .dtb-dot .dtb-hero { height: auto; min-height: 0; padding: 48px 0 56px; }
+  .dtb-dot .dtb-hero h1 { font-size: 28px; line-height: 40px; word-break: keep-all; overflow-wrap: anywhere; }
+  .dtb-dot form .dtb-sub + .dtb-right { margin-right: 0; }
+  .dtb-dot .dtb-hero p { margin-top: 24px; font-size: 16px; line-height: 28px; overflow-wrap: anywhere; }
+  .dtb-dot .dtb-sub, .dtb-dot .dtb-title, .dtb-dot .dtb-ph, .dtb-dot .dtb-head, .dtb-dot .dtb-banner { flex-wrap: wrap; gap: 12px; }
+  .dtb-dot .dtb-wrap:not(.dtb-wide) .dtb-sub { height: auto; padding: 20px 0 12px; }
+  .dtb-dot .dtb-banner { height: auto; padding: 12px; }
+  .dtb-dot .dtb-sub nav { gap: 14px; }
+  .dtb-dot .dtb-profile { padding: 20px; }
+  .dtb-dot .dtb-profile > img { width: 100%; height: auto; }
+  .dtb-dot .dtb-card:not(.dtb-profile) { margin-bottom: 60px; }
+  .dtb-dot .dtb-skill, .dtb-dot .dtb-sk { gap: 12px; }
+  .dtb-dot .dtb-carousel { margin-left: 0; }
+  .dtb-dot .dtb-contact { align-items: stretch; margin: 60px 0; padding: 24px 20px; }
+  .dtb-dot .dtb-contact div { margin-right: 0; }
+  .dtb-dot .dtb-contact span, .dtb-dot .dtb-contact button { width: 100%; overflow-wrap: anywhere; height: auto; min-height: 38px; }
+}
 /* 터치 화면에는 마우스 올리기가 없어 제목과 버튼을 항상 보여줍니다 */
 @media (hover: none) {
   .dtb-dot .dtb-work .dtb-hov { opacity: 1; }

@@ -58,14 +58,28 @@ export function ProjectCarousel({ works }: { works: Work[] }) {
     <div
       className="dtb-carousel"
       ref={carouselRef}
-      onPointerEnter={() => { isHeldRef.current = true; }}
-      onPointerLeave={() => { isHeldRef.current = false; dragStartRef.current = null; }}
-      onPointerDown={(event) => { dragStartRef.current = event.clientX; hasDraggedRef.current = false; }}
+      onPointerEnter={() => {
+        isHeldRef.current = true;
+      }}
+      onPointerLeave={() => {
+        isHeldRef.current = false;
+        dragStartRef.current = null;
+      }}
+      onPointerDown={(event) => {
+        dragStartRef.current = event.clientX;
+        hasDraggedRef.current = false;
+      }}
       onPointerUp={handlePointerUp}
-      onFocus={() => { isHeldRef.current = true; }}
-      onBlur={() => { isHeldRef.current = false; }}
+      onFocus={() => {
+        isHeldRef.current = true;
+      }}
+      onBlur={() => {
+        isHeldRef.current = false;
+      }}
       // 끌어서 넘긴 뒤 손을 뗄 때 글로 이동하지 않게 합니다.
-      onClickCapture={(event) => { if (hasDraggedRef.current) event.preventDefault(); }}
+      onClickCapture={(event) => {
+        if (hasDraggedRef.current) event.preventDefault();
+      }}
     >
       {works.map((work, index) => {
         let position = (((index - turn) % count) + count) % count;
@@ -82,10 +96,29 @@ export function ProjectCarousel({ works }: { works: Work[] }) {
             aria-hidden={isHidden}
             aria-label={work.title}
             className={`dtb-slide dtb-s${Math.min(distance, 2)}`}
-            style={{ transform: `translate(calc(-50% + ${offset}px), -50%)`, opacity: isHidden ? 0 : 1, pointerEvents: isHidden ? 'none' : 'auto' }}
+            style={{
+              transform: `translate(calc(-50% + ${offset}px), -50%)`,
+              opacity: isHidden ? 0 : 1,
+              pointerEvents: isHidden ? 'none' : 'auto',
+            }}
           >
-            {work.imageId ? <Image src={ROUTES.image(work.imageId)} alt="" fill sizes="288px" draggable={false} /> : <AppWindow />}
-            {distance === 0 && <b>{work.workTypeName} · {work.title}</b>}
+            {work.imageId ? (
+              <Image
+                src={ROUTES.image(work.imageId)}
+                alt=""
+                fill
+                sizes="288px"
+                unoptimized
+                draggable={false}
+              />
+            ) : (
+              <AppWindow />
+            )}
+            {distance === 0 && (
+              <b>
+                {work.workTypeName} · {work.title}
+              </b>
+            )}
           </Link>
         );
       })}

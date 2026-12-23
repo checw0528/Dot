@@ -7,13 +7,16 @@ export const MAX_SKILLS = 30;
 export const MAX_LINKS = 5;
 
 const shortText = (max: number) =>
-  z.string().trim().max(max, { error: `${max}자까지 쓸 수 있어요.` });
+  z
+    .string()
+    .trim()
+    .max(max, { error: `${max}자까지 쓸 수 있어요.` });
 
 // jsonb 컬럼의 키 이름. DB 검증 함수(validate_blog_*)가 기대하는 이름과 같아야 저장됩니다.
 export const careersSchema = z
   .array(
     z.object({
-      year_month: z
+      period: z
         .string()
         .trim()
         .regex(/^\d{4}\.(0[1-9]|1[0-2])$/, { error: '이력 날짜는 2026.03 형식으로 적어 주세요.' }),
@@ -25,7 +28,7 @@ export const careersSchema = z
 export const skillGroupsSchema = z
   .array(
     z.object({
-      name: shortText(30).min(1, { error: '스킬 그룹 이름을 입력해 주세요.' }),
+      group: shortText(30).min(1, { error: '스킬 그룹 이름을 입력해 주세요.' }),
       skills: z.array(shortText(50).min(1)).min(1, { error: '스킬을 하나 이상 입력해 주세요.' }),
     }),
   )
@@ -37,7 +40,7 @@ export const skillGroupsSchema = z
 export const externalLinksSchema = z
   .array(
     z.object({
-      name: shortText(30).min(1, { error: '링크 이름을 입력해 주세요.' }),
+      label: shortText(30).min(1, { error: '링크 이름을 입력해 주세요.' }),
       url: z.url({
         protocol: /^https?$/,
         error: '링크는 http:// 또는 https://로 시작하는 주소만 쓸 수 있어요.',
@@ -62,7 +65,10 @@ export const blogProfileSchema = z.object({
   externalLinks: externalLinksSchema,
   contactEmail: z.union([
     z.literal(''),
-    z.string().trim().pipe(z.email({ error: '이메일 주소를 확인해 주세요.' })),
+    z
+      .string()
+      .trim()
+      .pipe(z.email({ error: '이메일 주소를 확인해 주세요.' })),
   ]),
   contactMessage: shortText(200),
 });

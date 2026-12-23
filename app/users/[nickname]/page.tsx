@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
-import { BlogEditForm } from '@/components/blog/BlogEditForm';
+import { BlogEditPage } from '@/components/blog/BlogEditPage';
 import { BlogHome } from '@/components/blog/BlogHome';
 import { BlogShell } from '@/components/blog/BlogShell';
 import { getBlogOwner, getBlogProfile, getCarouselWorks } from '@/components/blog/queries';
@@ -35,21 +35,31 @@ async function BlogView({ params, searchParams }: BlogPageProps) {
 
   if (mode === 'edit') {
     if (!owner.canManage) redirect(ROUTES.blog(owner.nickname));
-    const profile = await getBlogProfile(owner.id);
+    const { profile, isReadable } = await getBlogProfile(owner.id);
     return (
       <BlogShell>
-        <BlogEditForm ownerId={owner.id} nickname={owner.nickname} profile={profile} />
+        <BlogEditPage
+          ownerId={owner.id}
+          nickname={owner.nickname}
+          profile={profile}
+          isReadable={isReadable}
+        />
       </BlogShell>
     );
   }
 
-  const [profile, works] = await Promise.all([
+  const [{ profile }, works] = await Promise.all([
     getBlogProfile(owner.id),
     getCarouselWorks(owner.id),
   ]);
   return (
     <BlogShell>
-      <BlogHome owner={owner} profile={profile} works={works} isVisitorView={owner.isMine && view === 'visitor'} />
+      <BlogHome
+        owner={owner}
+        profile={profile}
+        works={works}
+        isVisitorView={owner.isMine && view === 'visitor'}
+      />
     </BlogShell>
   );
 }

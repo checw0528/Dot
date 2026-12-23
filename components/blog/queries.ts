@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 
+import { getLikedPostIds } from '@/components/like/queries';
 import { getThumbnailId } from '@/components/post/queries';
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -19,10 +20,14 @@ export type Work = {
   imageId: string | null;
   isPrivate: boolean;
   isPinned: boolean;
+  viewCount: number;
+  likeCount: number;
+  isLiked: boolean;
 };
 
-const WORK_COLUMNS = `id, title, content_text, visibility, pinned_at, work_type_id, thumbnail_image_id,
-  work_types(name), post_images!post_images_post_id_fkey(id, sort_order)` as const;
+const WORK_COLUMNS =
+  `id, title, content_text, visibility, pinned_at, work_type_id, thumbnail_image_id,
+  view_count, like_count, work_types(name), post_images!post_images_post_id_fkey(id, sort_order)` as const;
 
 function decodeNickname(value: string) {
   try {
@@ -60,7 +65,10 @@ export const getBlogOwner = cache(async (nicknameParam: string) => {
 
 export type BlogOwner = NonNullable<Awaited<ReturnType<typeof getBlogOwner>>>;
 
-export async function getBlogProfile(ownerId: string): Promise<BlogProfile> {
+// isReadable이 false면 읽지 못한 항목이 빈 값이라, 그대로 저장하면 원래 내용이 지워집니다.
+export async function getBlogProfile(
+  ownerId: string,
+): Promise<{ profile: BlogProfile; isReadable: boolean }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('blog_profiles')
@@ -79,7 +87,7 @@ export async function getBlogProfile(ownerId: string): Promise<BlogProfile> {
   [careers, skillGroups, externalLinks].forEach((parsed) => {
     if (!parsed.success) console.error('[getBlogProfile] 저장된 형식이 달라요', parsed.error);
   });
-  return {
+  const profile = {
     headline: data?.headline ?? '',
     introduction: data?.introduction ?? '',
     namecardName: data?.namecard_name ?? '',
@@ -93,6 +101,10 @@ export async function getBlogProfile(ownerId: string): Promise<BlogProfile> {
     contactEmail: data?.contact_email ?? '',
     contactMessage: data?.contact_message ?? '',
   };
+  return {
+    profile,
+    isReadable: careers.success && skillGroups.success && externalLinks.success,
+  };
 }
 
 type WorkRow = {
@@ -103,11 +115,13 @@ type WorkRow = {
   pinned_at: string | null;
   work_type_id: number | null;
   thumbnail_image_id: string | null;
+  view_count: number;
+  like_count: number;
   work_types: { name: string } | null;
   post_images: { id: string; sort_order: number }[];
 };
 
-function toWork(post: WorkRow): Work {
+function toWork(post: WorkRow, isLiked: boolean): Work {
   return {
     id: post.id,
     title: post.title ?? '제목 없음',
@@ -117,7 +131,19 @@ function toWork(post: WorkRow): Work {
     imageId: getThumbnailId(post),
     isPrivate: post.visibility === 'private',
     isPinned: post.pinned_at !== null,
+    viewCount: post.view_count,
+    likeCount: post.like_count,
+    isLiked,
   };
+}
+
+async function toWorks(posts: WorkRow[]): Promise<Work[]> {
+  const user = await getCurrentUser();
+  const likedIds = await getLikedPostIds(
+    posts.map((post) => post.id),
+    user?.id,
+  );
+  return posts.map((post) => toWork(post, likedIds.has(post.id)));
 }
 
 // 별을 누른 순서대로. 비공개로 바뀐 글은 빠집니다.
@@ -132,7 +158,7 @@ export async function getPinnedWorks(ownerId: string): Promise<Work[]> {
     .not('pinned_at', 'is', null)
     .order('pinned_at');
   if (error) throw new Error('대표 작업물을 불러오지 못했습니다.', { cause: error });
-  return data.map(toWork);
+  return toWorks(data);
 }
 
 // 고정한 글이 없으면 최신 공개 글을 보여줍니다.
@@ -149,7 +175,7 @@ export async function getCarouselWorks(ownerId: string): Promise<Work[]> {
     .order('published_at', { ascending: false })
     .limit(5);
   if (error) throw new Error('작업물을 불러오지 못했습니다.', { cause: error });
-  return data.map(toWork);
+  return toWorks(data);
 }
 
 type GetWorksOptions = {
@@ -171,7 +197,7 @@ export async function getWorks({ ownerId, workTypeId, hasPrivate, page }: GetWor
     .order('published_at', { ascending: false })
     .range((page - 1) * WORKS_PER_PAGE, page * WORKS_PER_PAGE - 1);
   if (error) throw new Error('작업물을 불러오지 못했습니다.', { cause: error });
-  return data.map(toWork);
+  return toWorks(data);
 }
 
 export async function getWorkTypesWithCount(ownerId: string, hasPrivate: boolean) {

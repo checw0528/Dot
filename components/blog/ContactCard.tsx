@@ -20,9 +20,14 @@ export function ContactCard({ email, message }: { email: string; message: string
 
   return (
     <div className="dtb-contact" id="contact">
-      <div><h2>Contact</h2><p>{message || DEFAULT_MESSAGE}</p></div>
+      <div>
+        <h2>Contact</h2>
+        <p>{message || DEFAULT_MESSAGE}</p>
+      </div>
       <span>{email}</span>
-      <button type="button" className="dtb-line" onClick={handleCopy}><Copy /> 이메일 복사하기</button>
+      <button type="button" className="dtb-line" onClick={handleCopy}>
+        <Copy /> 이메일 복사하기
+      </button>
       <Toast message={toast} />
     </div>
   );
