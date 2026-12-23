@@ -659,6 +659,7 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-slide b { position: absolute; inset: auto 0 0; padding: 10px; background: rgb(255 255 255 / .88); font-size: 14px; }
 .dtb-dot .dtb-empty { padding: 60px 0; text-align: center; color: var(--text-muted); font-size: 14px; }
 .dtb-dot .dtb-work { overflow: hidden; }
+.dtb-dot .dtb-work > .dtb-noimg { position: absolute; inset: 0; width: 40px; height: 40px; margin: auto; color: var(--text-muted); }
 .dtb-dot .dtb-work .dtb-link { position: absolute; inset: 0; }
 .dtb-dot .dtb-work .dtb-shade { position: absolute; inset: 0; padding: 40px 32px; background: rgb(255 255 255 / .88); overflow-wrap: anywhere; pointer-events: none; }
 .dtb-dot .dtb-stat { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; }

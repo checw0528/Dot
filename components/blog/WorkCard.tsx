@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
+import { Heart, ImageIcon } from 'lucide-react';
 
 import { Toast, useToast } from '@/components/common/Toast';
 import { DeletePostDialog } from '@/components/post/DeletePostDialog';
@@ -21,7 +21,7 @@ export function WorkCard({ work, canManage, hasPin }: WorkCardProps) {
 
   return (
     <article className="dtb-work">
-      {work.imageId && (
+      {work.imageId ? (
         <Image
           src={ROUTES.image(work.imageId)}
           alt=""
@@ -29,6 +29,8 @@ export function WorkCard({ work, canManage, hasPin }: WorkCardProps) {
           sizes="(max-width: 850px) 100vw, 400px"
           unoptimized={work.isPrivate}
         />
+      ) : (
+        <ImageIcon className="dtb-noimg" aria-hidden />
       )}
       <div className="dtb-hov dtb-shade">
         <b>{work.title}</b>

@@ -250,11 +250,13 @@ export async function togglePin(postId: number): Promise<ActionResult<{ isPinned
   }
 
   const isPinned = !post.pinned_at;
-  const { error: updateError } = await supabase
+  // 권한 규칙에 막히면 에러 없이 바뀐 글이 0개로 오므로, 바뀐 글이 있는지도 확인합니다.
+  const { data: updated, error: updateError } = await supabase
     .from('posts')
     .update({ pinned_at: isPinned ? new Date().toISOString() : null })
-    .eq('id', postId);
-  if (updateError) {
+    .eq('id', postId)
+    .select('id');
+  if (updateError || updated.length === 0) {
     console.error('[togglePin]', updateError);
     return { ok: false, message: '대표 작업물을 바꾸지 못했어요.' };
   }
