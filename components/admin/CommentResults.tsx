@@ -1,10 +1,12 @@
 import { AdminTable } from './AdminTable';
+import { DeleteCommentButton } from './DeleteCommentButton';
 import { ResultSection } from './ResultSection';
 
 import type { AdminComment } from './types';
 
 type CommentResultsProps = {
   comments: AdminComment[];
+  totalCount: number;
 };
 
 const COLUMNS = [
@@ -14,9 +16,9 @@ const COLUMNS = [
   { label: '삭제', className: 'w-1/12 text-right' },
 ];
 
-export function CommentResults({ comments }: CommentResultsProps) {
+export function CommentResults({ comments, totalCount }: CommentResultsProps) {
   return (
-    <ResultSection title="댓글 검색 결과" count={comments.length}>
+    <ResultSection title="댓글 검색 결과" count={totalCount}>
       <AdminTable label="댓글 검색 결과" columns={COLUMNS}>
         {comments.map((comment) => (
           <tr key={comment.id} className="font-normal">
@@ -31,12 +33,10 @@ export function CommentResults({ comments }: CommentResultsProps) {
               · {comment.createdAt}
             </td>
             <td className="text-right">
-              <button
-                type="button"
+              <DeleteCommentButton
+                comment={comment}
                 className="h-6 cursor-pointer rounded-lg bg-(--point-error-bg) px-2.5 font-medium text-(--point-error)"
-              >
-                삭제
-              </button>
+              />
             </td>
           </tr>
         ))}

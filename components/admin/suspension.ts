@@ -1,19 +1,33 @@
-export const SUSPENSION_PERIODS = ['1일', '3일', '7일', '1개월', '1년', '영구'] as const;
+export const SUSPENSION_DURATIONS = ['1d', '3d', '7d', '1m', '1y', 'permanent'] as const;
 
-export type SuspensionPeriod = (typeof SUSPENSION_PERIODS)[number];
+export type SuspensionDuration = (typeof SUSPENSION_DURATIONS)[number];
 
-// 정지 시작일(YYYY-MM-DD)에 기간을 더해 해제 예정일을 만든다. 영구 정지는 해제일이 없다
-export function getReleaseDate(startDate: string, period: SuspensionPeriod) {
-  if (period === '영구') return '없음 (영구 정지)';
+export const SUSPENSION_LABELS: Record<SuspensionDuration, string> = {
+  '1d': '1일',
+  '3d': '3일',
+  '7d': '7일',
+  '1m': '1개월',
+  '1y': '1년',
+  permanent: '영구',
+};
 
-  const [year, month, day] = startDate.split('-').map(Number);
-  const released = {
-    '1일': new Date(Date.UTC(year, month - 1, day + 1)),
-    '3일': new Date(Date.UTC(year, month - 1, day + 3)),
-    '7일': new Date(Date.UTC(year, month - 1, day + 7)),
-    '1개월': new Date(Date.UTC(year, month, day)),
-    '1년': new Date(Date.UTC(year + 1, month - 1, day)),
-  }[period];
+const MONTHS: Partial<Record<SuspensionDuration, number>> = { '1m': 1, '1y': 12 };
+const DAYS: Partial<Record<SuspensionDuration, number>> = { '1d': 1, '3d': 3, '7d': 7 };
 
-  return `${released.toISOString().slice(0, 10).replaceAll('-', '.')} 00:00`;
+export function toSuspensionDuration(value: string | null) {
+  return SUSPENSION_DURATIONS.find((duration) => duration === value) ?? null;
+}
+
+// 오늘(YYYY-MM-DD) 정지하면 언제 풀리는지 미리 보여준다. 실제 해제 시각은 DB가 계산한다
+export function getReleaseDate(today: string, duration: SuspensionDuration) {
+  if (duration === 'permanent') return '없음 (영구 정지)';
+
+  const [year, month, day] = today.split('-').map(Number);
+  const targetMonth = month - 1 + (MONTHS[duration] ?? 0);
+  // 1월 31일의 한 달 뒤처럼 없는 날짜는 그 달의 마지막 날로 맞춘다
+  const lastDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate();
+  const released = new Date(
+    Date.UTC(year, targetMonth, Math.min(day, lastDay) + (DAYS[duration] ?? 0)),
+  );
+  return released.toISOString().slice(0, 10).replaceAll('-', '.');
 }

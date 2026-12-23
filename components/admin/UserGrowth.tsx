@@ -40,6 +40,11 @@ export function UserGrowth({ userName }: UserGrowthProps) {
         </Link>
       </header>
 
+      {/* TODO: 성장 기록(담당: 김이안)과 회원 일정을 연결하면 이 안내를 지운다 */}
+      <p className="rounded-(--radius-sm) bg-(--bg-sub) p-(--space-sm) text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
+        아래 성장 기록과 일정은 아직 예시 데이터예요. 이 회원의 실제 기록이 아니에요.
+      </p>
+
       <BeforeAfterSection />
       <TimelineSection />
 

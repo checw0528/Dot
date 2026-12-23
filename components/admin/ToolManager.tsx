@@ -1,42 +1,59 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { clsx } from 'clsx';
 import { Plus } from 'lucide-react';
 
+import { useAdminToast } from './AdminToastProvider';
 import { NewToolForm } from './NewToolForm';
 import { ToolRow } from './ToolRow';
 
-import type { Tool } from './types';
+import type { ActionResult } from '@/components/auth/types';
+import type { NamedItem, Tool } from './types';
 
 type ToolManagerProps = {
   tools: Tool[];
-  fields: string[];
-  onAdd: (name: string, fields: string[]) => void;
+  changedTools: Tool[];
+  categories: NamedItem[];
+  onAdd: (name: string, categoryIds: number[]) => Promise<ActionResult>;
+  onChange: (tool: Tool) => void;
   onDelete: (tool: Tool) => void;
 };
 
-const ALL_FIELD = '전체 공용 도구';
+const ALL_TAB: NamedItem = { id: 0, name: '전체 공용 도구' };
 
-export function ToolManager({ tools, fields, onAdd, onDelete }: ToolManagerProps) {
-  const [activeField, setActiveField] = useState(fields[0]);
+export function ToolManager({
+  tools,
+  changedTools,
+  categories,
+  onAdd,
+  onChange,
+  onDelete,
+}: ToolManagerProps) {
+  const [activeTab, setActiveTab] = useState(categories[0] ?? ALL_TAB);
   const [isAdding, setIsAdding] = useState(false);
   const [lastAddedName, setLastAddedName] = useState('');
   const listRef = useRef<HTMLUListElement>(null);
+  const showToast = useAdminToast();
 
   // 도구를 추가하면 목록 맨 아래의 새 도구가 보이도록 스크롤한다
   useEffect(() => {
     if (lastAddedName) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [lastAddedName]);
 
-  const getToolsByField = (field: string) =>
-    field === ALL_FIELD ? tools : tools.filter((tool) => tool.fields.includes(field));
-  const visibleTools = getToolsByField(activeField);
+  const getToolsByTab = (tab: NamedItem) =>
+    tab.id === ALL_TAB.id ? tools : tools.filter((tool) => tool.categoryIds.includes(tab.id));
+  const visibleTools = getToolsByTab(activeTab);
 
-  const handleAdd = (name: string, selectedFields: string[]) => {
-    onAdd(name, selectedFields);
-    if (!selectedFields.includes(activeField)) setActiveField(ALL_FIELD);
-    setLastAddedName(name);
-    setIsAdding(false);
+  const handleAdd = async (name: string, categoryIds: number[]) => {
+    const result = await onAdd(name, categoryIds);
+    if (result.ok) {
+      if (!categoryIds.includes(activeTab.id)) setActiveTab(ALL_TAB);
+      setLastAddedName(name);
+      setIsAdding(false);
+      showToast(`${name} 도구를 추가했어요.`);
+    }
+    return result;
   };
 
   return (
@@ -57,15 +74,15 @@ export function ToolManager({ tools, fields, onAdd, onDelete }: ToolManagerProps
       </header>
 
       <div className="flex flex-wrap gap-1 border-b border-(--border-default) pb-(--space-xs)">
-        {[...fields, ALL_FIELD].map((field) => (
+        {[...categories, ALL_TAB].map((tab) => (
           <button
-            key={field}
+            key={tab.id}
             type="button"
-            aria-pressed={field === activeField}
-            onClick={() => setActiveField(field)}
+            aria-pressed={tab.id === activeTab.id}
+            onClick={() => setActiveTab(tab)}
             className="h-7 cursor-pointer rounded-(--radius-pill) bg-(--bg-sub) px-3 text-(--text-sub) aria-pressed:bg-(--bg-strong) aria-pressed:text-(--text-inverse)"
           >
-            {field} ({getToolsByField(field).length})
+            {tab.name} ({getToolsByTab(tab).length})
           </button>
         ))}
       </div>
@@ -82,25 +99,27 @@ export function ToolManager({ tools, fields, onAdd, onDelete }: ToolManagerProps
           <ul
             ref={listRef}
             tabIndex={0}
-            aria-label={`${activeField} 도구 목록`}
-            className="max-h-121 overflow-y-auto"
+            aria-label={`${activeTab.name} 도구 목록`}
+            className={clsx('max-h-121 overflow-y-auto', isAdding && 'pb-20')}
           >
             {visibleTools.map((tool, i) => (
               <ToolRow
                 key={tool.id}
                 order={i + 1}
-                tool={tool}
-                fields={fields}
-                onDelete={onDelete}
+                tool={changedTools.find(({ id }) => id === tool.id) ?? tool}
+                isChanged={changedTools.some(({ id }) => id === tool.id)}
+                categories={categories}
+                onChange={onChange}
+                onDelete={() => onDelete(tool)}
               />
             ))}
           </ul>
           {isAdding && (
             <NewToolForm
-              key={activeField}
+              key={activeTab.id}
               order={visibleTools.length + 1}
-              fields={fields}
-              defaultFields={activeField === ALL_FIELD ? [] : [activeField]}
+              categories={categories}
+              defaultCategoryIds={activeTab.id === ALL_TAB.id ? [] : [activeTab.id]}
               existingNames={tools.map((tool) => tool.name)}
               onAdd={handleAdd}
               onClose={() => setIsAdding(false)}

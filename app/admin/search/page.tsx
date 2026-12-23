@@ -1,29 +1,40 @@
-import { Suspense } from 'react';
-
+import { AdminGate } from '@/components/admin/AdminGate';
+import { AdminLoadError } from '@/components/admin/AdminLoadError';
 import { AdminSearch } from '@/components/admin/AdminSearch';
-import { MOCK_SEARCH_QUERY, MOCK_SEARCH_RESULT } from '@/components/admin/mock-data';
+import { searchAdmin } from '@/components/admin/queries';
+import { toPage, toSearchType } from '@/components/admin/search-params';
+import { getTodayInKorea } from '@/components/schedule/calendar';
+
+import type { SearchResult } from '@/components/admin/types';
 
 type AdminSearchPageProps = {
-  searchParams: Promise<{ q?: string; type?: string }>;
+  searchParams: Promise<{ q?: string; type?: string; page?: string }>;
+};
+
+const EMPTY_RESULT: SearchResult = {
+  counts: { all: 0, users: 0, posts: 0, comments: 0 },
+  users: [],
+  posts: [],
+  comments: [],
 };
 
 export default function AdminSearchPage({ searchParams }: AdminSearchPageProps) {
   return (
-    <Suspense>
-      <AdminSearchWithQuery searchParams={searchParams} />
-    </Suspense>
+    <AdminGate>
+      <SearchWithQuery searchParams={searchParams} />
+    </AdminGate>
   );
 }
 
-// 퍼블리싱 확인용: 박민호를 검색하면 가짜 결과가, 다른 검색어면 빈 화면이 보인다
-async function AdminSearchWithQuery({ searchParams }: AdminSearchPageProps) {
-  const { q = MOCK_SEARCH_QUERY, type } = await searchParams;
+async function SearchWithQuery({ searchParams }: AdminSearchPageProps) {
+  const params = await searchParams;
+  const query = params.q?.trim() ?? '';
+  const type = toSearchType(params.type);
+  const page = toPage(params.page);
+  const result = query ? await searchAdmin(query, type, page) : EMPTY_RESULT;
+  if (!result) return <AdminLoadError label="검색 결과" />;
 
   return (
-    <AdminSearch
-      query={q}
-      type={type === 'users' || type === 'posts' || type === 'comments' ? type : 'all'}
-      result={q === MOCK_SEARCH_QUERY ? MOCK_SEARCH_RESULT : { users: [], posts: [], comments: [] }}
-    />
+    <AdminSearch query={query} type={type} page={page} result={result} today={getTodayInKorea()} />
   );
 }

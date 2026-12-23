@@ -1,31 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
+import { MAX_TOOL_NAME_LENGTH } from './schemas';
 import { ToolFieldChips } from './ToolFieldChips';
 
 import type { KeyboardEvent, SubmitEvent } from 'react';
+import type { ActionResult } from '@/components/auth/types';
+import type { NamedItem } from './types';
 
 type NewToolFormProps = {
   order: number;
-  fields: string[];
-  defaultFields: string[];
+  categories: NamedItem[];
+  defaultCategoryIds: number[];
   existingNames: string[];
-  onAdd: (name: string, fields: string[]) => void;
+  onAdd: (name: string, categoryIds: number[]) => Promise<ActionResult>;
   onClose: () => void;
 };
 
 export function NewToolForm({
   order,
-  fields,
-  defaultFields,
+  categories,
+  defaultCategoryIds,
   existingNames,
   onAdd,
   onClose,
 }: NewToolFormProps) {
   const [name, setName] = useState('');
-  const [selectedFields, setSelectedFields] = useState(defaultFields);
+  const [categoryIds, setCategoryIds] = useState(defaultCategoryIds);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isPending, startAdding] = useTransition();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +42,14 @@ export function NewToolForm({
       setErrorMessage('이미 있는 도구예요.');
       return;
     }
-    onAdd(newName, selectedFields);
+    if (categoryIds.length === 0) {
+      setErrorMessage('소속 분야를 1개 이상 선택해 주세요.');
+      return;
+    }
+    startAdding(async () => {
+      const result = await onAdd(newName, categoryIds);
+      if (!result.ok) setErrorMessage(result.message);
+    });
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -57,6 +68,7 @@ export function NewToolForm({
           type="text"
           autoFocus
           value={name}
+          maxLength={MAX_TOOL_NAME_LENGTH}
           aria-label="새 도구명"
           aria-invalid={errorMessage ? true : undefined}
           aria-describedby={errorMessage ? 'new-tool-error' : undefined}
@@ -74,17 +86,21 @@ export function NewToolForm({
         )}
       </div>
       <ToolFieldChips
-        fields={fields}
-        selectedFields={selectedFields}
-        onChange={setSelectedFields}
+        categories={categories}
+        selectedIds={categoryIds}
+        onChange={(nextIds) => {
+          setCategoryIds(nextIds);
+          setErrorMessage('');
+        }}
       />
       <span className="col-span-2 text-(--text-link)">노출 중</span>
       <div className="col-span-2 text-right">
         <button
           type="submit"
-          className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse)"
+          disabled={isPending}
+          className="h-6 cursor-pointer rounded-lg bg-(--bg-strong) px-2.5 text-(--text-inverse) disabled:cursor-default disabled:opacity-60"
         >
-          추가
+          {isPending ? '추가 중' : '추가'}
         </button>
       </div>
     </form>

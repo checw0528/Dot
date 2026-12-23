@@ -1,12 +1,16 @@
 import { clsx } from 'clsx';
 
 import { AdminTable } from './AdminTable';
+import { ConfirmActionButton } from './ConfirmActionButton';
+import { changePostVisibility } from './content-actions';
+import { DeletePostButton } from './DeletePostButton';
 import { ResultSection } from './ResultSection';
 
 import type { AdminPost } from './types';
 
 type PostResultsProps = {
   posts: AdminPost[];
+  totalCount: number;
 };
 
 const COLUMNS = [
@@ -17,9 +21,9 @@ const COLUMNS = [
   { label: '관리', className: 'w-1/6 text-right' },
 ];
 
-export function PostResults({ posts }: PostResultsProps) {
+export function PostResults({ posts, totalCount }: PostResultsProps) {
   return (
-    <ResultSection title="게시글 검색 결과" count={posts.length}>
+    <ResultSection title="게시글 검색 결과" count={totalCount}>
       <AdminTable label="게시글 검색 결과" columns={COLUMNS}>
         {posts.map((post) => {
           const isPublic = post.status === '공개';
@@ -49,23 +53,35 @@ export function PostResults({ posts }: PostResultsProps) {
               </td>
               <td>
                 <div className="flex justify-end gap-1 whitespace-nowrap">
-                  <button
-                    type="button"
-                    className={clsx(
-                      'h-6.5 cursor-pointer rounded-lg border px-2.5',
-                      isPublic
-                        ? 'border-(--text-sub) text-(--text-default)'
-                        : 'border-(--bg-strong) bg-(--bg-strong) text-(--text-inverse)',
-                    )}
-                  >
-                    {isPublic ? '비공개로 전환' : '공개 전환'}
-                  </button>
-                  <button
-                    type="button"
+                  {post.status !== '임시저장' && (
+                    <ConfirmActionButton
+                      text={{
+                        title: isPublic ? '비공개로 바꿀까요?' : '공개로 바꿀까요?',
+                        body: isPublic
+                          ? `"${post.title}" 글을 작성자와 관리자만 볼 수 있게 돼요.`
+                          : `"${post.title}" 글을 누구나 볼 수 있게 돼요.`,
+                        confirmLabel: isPublic ? '비공개로 전환' : '공개 전환',
+                      }}
+                      doneMessage={isPublic ? '비공개로 바꿨어요.' : '공개로 바꿨어요.'}
+                      action={changePostVisibility.bind(
+                        null,
+                        post.id,
+                        isPublic ? 'private' : 'public',
+                      )}
+                      className={clsx(
+                        'h-6.5 cursor-pointer rounded-lg border px-2.5',
+                        isPublic
+                          ? 'border-(--text-sub) text-(--text-default)'
+                          : 'border-(--bg-strong) bg-(--bg-strong) text-(--text-inverse)',
+                      )}
+                    >
+                      {isPublic ? '비공개로 전환' : '공개 전환'}
+                    </ConfirmActionButton>
+                  )}
+                  <DeletePostButton
+                    post={post}
                     className="h-6.5 cursor-pointer rounded-lg bg-(--point-error-bg) px-2.5 text-(--point-error)"
-                  >
-                    삭제
-                  </button>
+                  />
                 </div>
               </td>
             </tr>
