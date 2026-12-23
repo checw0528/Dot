@@ -1,22 +1,21 @@
 import 'server-only';
 
 import { POST_IMAGE_BUCKET } from '@/lib/constants';
+import { createAdminClient } from '@/lib/supabase/admin';
 import type { createClient } from '@/lib/supabase/server';
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 // Storage 파일은 cascade로 지워지지 않아 Storage API로 먼저 지웁니다.
-export async function removeStorageFiles(
-  supabase: SupabaseServerClient,
-  paths: string[],
-): Promise<boolean> {
+// 비공개 버킷이라 서버 전용 클라이언트를 씁니다. 게시글 관리 권한을 확인한 뒤에만 부르세요.
+export async function removeStorageFiles(paths: string[]): Promise<boolean> {
   if (paths.length === 0) return true;
-  const { data, error } = await supabase.storage.from(POST_IMAGE_BUCKET).remove(paths);
+  const { data, error } = await createAdminClient().storage.from(POST_IMAGE_BUCKET).remove(paths);
   if (error) {
     console.error('[removeStorageFiles]', error);
     return false;
   }
-  // 권한이 없으면 에러 없이 지운 파일 목록만 비어서 옵니다.
+  // 이미 없는 파일은 지운 목록에서 빠집니다.
   if (data.length < paths.length) {
     console.error(`[removeStorageFiles] ${paths.length}개 중 ${data.length}개만 삭제됨`);
   }
@@ -28,10 +27,7 @@ export async function removePostImages(
   images: { id: string; storage_path: string }[],
 ): Promise<boolean> {
   if (images.length === 0) return true;
-  const isRemoved = await removeStorageFiles(
-    supabase,
-    images.map((image) => image.storage_path),
-  );
+  const isRemoved = await removeStorageFiles(images.map((image) => image.storage_path));
   if (!isRemoved) return false;
 
   const { error } = await supabase

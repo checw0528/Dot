@@ -4,6 +4,7 @@ import { detectImageType, getImageError, MAX_POST_IMAGES } from '@/components/po
 import { getCurrentUser } from '@/lib/auth';
 import { POST_IMAGE_BUCKET } from '@/lib/constants';
 import { removePostImages } from '@/lib/post-images';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 const uploadSchema = z.object({
@@ -41,30 +42,29 @@ export async function POST(request: Request) {
   const imageError = getImageError({ type: imageType?.mime ?? '', size: file.size });
   if (!imageType || imageError) return fail(imageError ?? '올릴 수 없는 파일이에요.', 400);
 
-  const [post, count] = await Promise.all([
-    supabase.from('posts').select('author_id').eq('id', postId).single(),
-    supabase
-      .from('post_images')
-      .select('id', { count: 'exact', head: true })
-      .eq('post_id', postId),
-  ]);
-  if (post.error || count.error) {
-    console.error('[POST /api/post-images]', post.error ?? count.error);
+  const { count, error: countError } = await supabase
+    .from('post_images')
+    .select('id', { count: 'exact', head: true })
+    .eq('post_id', postId);
+  if (countError || count === null) {
+    console.error('[POST /api/post-images]', countError);
     return fail('게시글을 확인하지 못했어요.', 500);
   }
-  // 본문에서 뺀 이미지는 저장할 때 지워지므로, 교체할 여유를 두고 막습니다. 20장 제한은 저장할 때 검사합니다.
-  if ((count.count ?? 0) >= MAX_POST_IMAGES * 2) {
+  // DB도 20장까지만 허용합니다. 본문에서 뺀 이미지는 저장할 때 지워지므로 그때까지 함께 셉니다.
+  if (count >= MAX_POST_IMAGES) {
     return fail(
-      '올린 이미지가 너무 많아요. 지금까지 쓴 내용을 저장한 뒤 다시 올려 주세요.',
+      `이미지는 최대 ${MAX_POST_IMAGES}장까지 올릴 수 있어요. 필요 없는 이미지를 지우고 저장한 뒤 다시 올려 주세요.`,
       400,
     );
   }
 
   const id = crypto.randomUUID();
-  const storagePath = `${post.data.author_id}/${postId}/${id}.${imageType.extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from(POST_IMAGE_BUCKET)
-    .upload(storagePath, file, { contentType: imageType.mime });
+  const storagePath = `${postId}/${id}.${imageType.extension}`;
+  // 비공개 버킷은 서버 전용 클라이언트로만 쓸 수 있습니다. 권한은 위에서 확인했습니다.
+  const storage = createAdminClient().storage.from(POST_IMAGE_BUCKET);
+  const { error: uploadError } = await storage.upload(storagePath, file, {
+    contentType: imageType.mime,
+  });
   if (uploadError) {
     console.error('[POST /api/post-images] upload', uploadError);
     return fail('이미지를 올리지 못했어요. 다시 시도해 주세요.', 500);
@@ -77,11 +77,12 @@ export async function POST(request: Request) {
     original_filename: file.name.slice(0, 255),
     mime_type: imageType.mime,
     file_size: file.size,
-    sort_order: count.count ?? 0,
+    sort_order: count,
   });
   if (insertError) {
     console.error('[POST /api/post-images] insert', insertError);
-    await supabase.storage.from(POST_IMAGE_BUCKET).remove([storagePath]);
+    const { error: rollbackError } = await storage.remove([storagePath]);
+    if (rollbackError) console.error('[POST /api/post-images] rollback', rollbackError);
     return fail('이미지를 저장하지 못했어요. 다시 시도해 주세요.', 500);
   }
 

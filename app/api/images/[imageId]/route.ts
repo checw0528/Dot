@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { POST_IMAGE_BUCKET } from '@/lib/constants';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 const SIGNED_URL_SECONDS = 60;
@@ -23,15 +24,16 @@ export async function GET(_request: Request, { params }: RouteContext<'/api/imag
   if (error) console.error('[GET /api/images]', error);
   if (!image?.posts) return notFound();
 
-  const { data: signed, error: signError } = await supabase.storage
-    .from(POST_IMAGE_BUCKET)
+  // 비공개 버킷은 서버 전용 클라이언트로만 읽을 수 있습니다. 열람 권한은 위 조회에서 확인했습니다.
+  const { data: signed, error: signError } = await createAdminClient()
+    .storage.from(POST_IMAGE_BUCKET)
     .createSignedUrl(image.storage_path, SIGNED_URL_SECONDS);
   if (signError) {
     console.error('[GET /api/images]', signError);
     return notFound();
   }
 
-  // 주소가 바뀌지 않아야 next/image가 최적화할 수 있어, 이동시키지 않고 내용을 그대로 전달합니다.
+  // 서명된 주소가 밖으로 나가지 않도록, 이동시키지 않고 내용을 그대로 전달합니다.
   const file = await fetch(signed.signedUrl, { cache: 'no-store' });
   if (!file.ok || !file.body) return notFound();
 

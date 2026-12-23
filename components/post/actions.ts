@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 
 import { getContentText, getImageIds, getTags } from './content';
 import { draftSchema, publishSchema, savePostSchema } from './schemas';
+import { syncTools } from './sync-tools';
 import type { ActionResult, PostFormValues } from './types';
 
 const MAX_PINS_PER_WORK_TYPE = 3;
@@ -45,38 +46,6 @@ export async function createDraftForImages(): Promise<ActionResult<{ postId: num
   const postId = await insertDraft(await createClient(), user.id);
   if (!postId) return { ok: false, message: '이미지를 올릴 준비를 하지 못했어요.' };
   return { ok: true, postId };
-}
-
-async function syncTools(
-  supabase: SupabaseServerClient,
-  postId: number,
-  { toolIds, customTools }: Pick<PostFormValues, 'toolIds' | 'customTools'>,
-) {
-  const { data: tools, error } = await supabase.from('tools').select('id, name');
-  if (error) return error;
-
-  // 공용 목록에 이미 있는 이름을 직접 입력했으면 공용 도구로 연결합니다.
-  const toolIdByName = new Map(tools.map((tool) => [tool.name.toLowerCase(), tool.id]));
-  const linkedIds = new Set(toolIds);
-  const customNames = new Map<string, string>();
-  customTools.forEach((name) => {
-    const toolId = toolIdByName.get(name.toLowerCase());
-    if (toolId) linkedIds.add(toolId);
-    else customNames.set(name.toLowerCase(), name);
-  });
-
-  const removed = await supabase.from('post_tools').delete().eq('post_id', postId);
-  if (removed.error) return removed.error;
-  const rows = [
-    ...[...linkedIds].map((toolId) => ({ post_id: postId, tool_id: toolId, custom_name: null })),
-    ...[...customNames.values()].map((name) => ({
-      post_id: postId,
-      tool_id: null,
-      custom_name: name,
-    })),
-  ];
-  if (rows.length === 0) return null;
-  return (await supabase.from('post_tools').insert(rows)).error;
 }
 
 export async function savePost(
@@ -141,12 +110,6 @@ export async function savePost(
     };
   }
 
-  const toolError = await syncTools(supabase, postId, post);
-  if (toolError) {
-    console.error('[savePost] 도구', toolError);
-    return { ok: false, message: '사용 도구를 저장하지 못했어요.', postId };
-  }
-
   const savedAt = new Date().toISOString();
   const canKeepPin = post.visibility === 'public' && previous?.work_type_id === post.workTypeId;
   const { data: saved, error: saveError } = await supabase
@@ -174,6 +137,17 @@ export async function savePost(
     return { ok: false, message: '게시글을 저장하지 못했어요.', postId };
   }
 
+  // 글 저장이 끝난 뒤에 도구를 바꿔야, 글 저장에 실패했을 때 도구만 바뀌는 일이 없습니다.
+  const toolError = await syncTools(supabase, postId, post);
+  if (toolError) {
+    console.error('[savePost] 도구', toolError);
+    return {
+      ok: false,
+      message: '글은 저장했지만 사용 도구를 저장하지 못했어요. 다시 저장해 주세요.',
+      postId,
+    };
+  }
+
   if (isPublished) {
     const { error } = await supabase.rpc('sync_post_tags', {
       p_post_id: postId,
@@ -181,7 +155,11 @@ export async function savePost(
     });
     if (error) {
       console.error('[savePost] 태그', error);
-      return { ok: false, message: '글은 저장했지만 태그를 저장하지 못했어요. 다시 저장해 주세요.', postId };
+      return {
+        ok: false,
+        message: '글은 저장했지만 태그를 저장하지 못했어요. 다시 저장해 주세요.',
+        postId,
+      };
     }
   }
 
@@ -214,13 +192,7 @@ export async function deletePost(postId: number): Promise<ActionResult> {
     .from('post_images')
     .select('storage_path')
     .eq('post_id', postId);
-  if (
-    imagesError ||
-    !(await removeStorageFiles(
-      supabase,
-      images.map((image) => image.storage_path),
-    ))
-  ) {
+  if (imagesError || !(await removeStorageFiles(images.map((image) => image.storage_path)))) {
     if (imagesError) console.error('[deletePost]', imagesError);
     return { ok: false, message: '이미지를 정리하지 못해 삭제를 멈췄어요. 다시 시도해 주세요.' };
   }
