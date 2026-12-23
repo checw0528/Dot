@@ -124,14 +124,17 @@ export async function getMyLikedPosts(page: number): Promise<PagedItems<LikedPos
   if (!user) redirect(ROUTES.login);
 
   const supabase = await createClient();
-  // !inner: 삭제되거나 비공개로 바뀌어 볼 수 없는 글은 목록과 개수에서 뺀다
+  // !inner: 삭제되거나 비공개로 바뀐 글은 목록과 개수에서 뺀다.
+  // 작성자와 관리자는 비공개 글도 조회되므로 공개 글만 고르는 조건을 따로 건다
   const { data, error, count } = await supabase
     .from('likes')
     .select(
-      'post_id, posts!likes_post_id_fkey!inner(profiles!posts_author_id_fkey(nickname, deleted_at))',
+      'post_id, posts!likes_post_id_fkey!inner(title, like_count, thumbnail_image_id, post_images!post_images_post_id_fkey(id, sort_order), profiles!posts_author_id_fkey(nickname, deleted_at))',
       { count: 'exact' },
     )
     .eq('user_id', user.id)
+    .eq('posts.status', 'published')
+    .eq('posts.visibility', 'public')
     .order('created_at', { ascending: false })
     .order('post_id', { ascending: false })
     .range(...getRange(page, LIKED_POSTS_PAGE_SIZE));
@@ -141,9 +144,12 @@ export async function getMyLikedPosts(page: number): Promise<PagedItems<LikedPos
     return null;
   }
 
-  const items = data.map(({ post_id, posts: { profiles: author } }) => ({
-    id: String(post_id),
-    authorNickname: author?.deleted_at || !author?.nickname ? null : author.nickname,
+  const items = data.map(({ post_id, posts: post }) => ({
+    id: post_id,
+    title: post.title || '제목 없음',
+    authorNickname: post.profiles?.deleted_at ? null : (post.profiles?.nickname ?? null),
+    imageId: getThumbnailId(post),
+    likeCount: post.like_count,
   }));
   return { items, page, pageCount: Math.ceil((count ?? 0) / LIKED_POSTS_PAGE_SIZE) };
 }
@@ -156,7 +162,7 @@ export async function getMyComments(page: number): Promise<PagedItems<MyComment>
   const supabase = await createClient();
   const { data, error, count } = await supabase
     .from('comments')
-    .select('id, content, created_at, posts!comments_post_id_fkey(title)', { count: 'exact' })
+    .select('id, content, created_at, posts!comments_post_id_fkey(id, title)', { count: 'exact' })
     .eq('author_id', user.id)
     .eq('is_deleted', false)
     .order('created_at', { ascending: false })
@@ -171,6 +177,7 @@ export async function getMyComments(page: number): Promise<PagedItems<MyComment>
   const items = data.map((comment) => ({
     id: String(comment.id),
     content: comment.content,
+    postId: comment.posts?.id ?? null,
     // 글이 비공개로 바뀌면 댓글은 남아 있어도 제목은 볼 수 없다
     postTitle: comment.posts ? comment.posts.title || '제목 없음' : '볼 수 없는 게시물',
     createdAt: formatDate(comment.created_at),

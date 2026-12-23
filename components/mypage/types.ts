@@ -26,9 +26,21 @@ export type MyPost = {
   publishedAt: string;
 };
 
-export type LikedPost = { id: string; authorNickname: string | null };
+export type LikedPost = {
+  id: number;
+  title: string;
+  authorNickname: string | null; // 탈퇴한 사용자면 null
+  imageId: string | null;
+  likeCount: number;
+};
 
-export type MyComment = { id: string; content: string; postTitle: string; createdAt: string };
+export type MyComment = {
+  id: string;
+  content: string;
+  postId: number | null; // 볼 수 없는 글이면 null
+  postTitle: string;
+  createdAt: string;
+};
 
 export type ProfileTab = 'basic' | 'decorate' | 'account';
 

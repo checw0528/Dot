@@ -16,10 +16,8 @@ type MyActivityProps = {
   page: number;
 };
 
-const TAB_LISTS = { posts: MyPostList, likes: MyLikedPosts, comments: MyCommentList };
-
 export function MyActivity({ tab, page }: MyActivityProps) {
-  const TabList = TAB_LISTS[tab];
+  const getHref = (nextPage: number) => `${ROUTES.activity(tab)}&page=${nextPage}`;
 
   return (
     <div className="flex flex-col gap-(--space-md)">
@@ -44,7 +42,9 @@ export function MyActivity({ tab, page }: MyActivityProps) {
         ))}
       </nav>
       <Suspense key={`${tab}-${page}`} fallback={<div className="min-h-100" />}>
-        <TabList page={page} getHref={(nextPage) => `${ROUTES.activity(tab)}&page=${nextPage}`} />
+        {tab === 'posts' && <MyPostList page={page} getHref={getHref} />}
+        {tab === 'likes' && <MyLikedPosts page={page} getHref={getHref} isTab />}
+        {tab === 'comments' && <MyCommentList page={page} getHref={getHref} isTab />}
       </Suspense>
     </div>
   );
