@@ -1,0 +1,21 @@
+/* Tiptap 에디터 안쪽 스타일 (화면별 스타일은 컴포넌트에 씁니다) */
+.rich-text-editor .ProseMirror {
+  min-height: 12rem;
+  padding: var(--space-sm);
+  outline: none;
+}
+.rich-text-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  white-space: pre-line;
+  pointer-events: none;
+}
+.rich-text-editor .ProseMirror img {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+.rich-text-editor .ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--point-purple);
+}
