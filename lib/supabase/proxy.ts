@@ -224,6 +224,12 @@ export async function updateSession(request: NextRequest) {
 
   if (activeError) {
     console.error('[proxy] is_active_user 확인 실패:', activeError);
+    if (isProtectedPath(pathname)) {
+      return new NextResponse('계정 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.', {
+        status: 503,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
     return supabaseResponse;
   }
 

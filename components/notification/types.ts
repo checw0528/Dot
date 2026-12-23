@@ -14,6 +14,7 @@ export type NotificationItem = {
 export type NotificationSummary = {
   items: NotificationItem[];
   unreadCount: number;
+  hasError: boolean;
 };
 
 export type NotificationActionResult =

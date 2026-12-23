@@ -8,6 +8,7 @@ import {
   CornerDownRight,
   Heart,
   MessageCircle,
+  TriangleAlert,
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
@@ -63,6 +64,7 @@ export function NotificationMenu({
   const pathname = usePathname();
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const requestSeqRef = useRef(0);
 
   const [openedPathname, setOpenedPathname] = useState<string | null>(null);
   const [override, setOverride] = useState<{
@@ -72,6 +74,7 @@ export function NotificationMenu({
     unreadCount: number;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toastError, setToastError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -115,29 +118,51 @@ export function NotificationMenu({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!toastError) return;
+    const timer = setTimeout(() => {
+      setToastError(null);
+    }, 3500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [toastError]);
+
   const handleToggle = () => {
     const nextOpen = !isOpen;
     setOpenedPathname(nextOpen ? pathname : null);
     setErrorMessage(null);
 
     if (nextOpen) {
+      const seq = ++requestSeqRef.current;
       setIsRefreshing(true);
       void refreshNotifications()
         .then((res) => {
+          if (requestSeqRef.current !== seq) return;
           if (res.ok) {
             updateNotifications(res.items, res.unreadCount);
+          } else {
+            setErrorMessage(res.message);
           }
         })
+        .catch(() => {
+          if (requestSeqRef.current !== seq) return;
+          setErrorMessage('알림을 불러오지 못했어요. 네트워크를 확인해 주세요.');
+        })
         .finally(() => {
-          setIsRefreshing(false);
+          if (requestSeqRef.current === seq) {
+            setIsRefreshing(false);
+          }
         });
     }
   };
 
   const handleItemClick = (item: NotificationItem) => {
     setErrorMessage(null);
+    setToastError(null);
     const prevItems = items;
     const prevUnread = unreadCount;
+    const seq = ++requestSeqRef.current;
 
     if (!item.isRead) {
       const nextItems = items.map((entry) =>
@@ -150,10 +175,19 @@ export function NotificationMenu({
 
     startTransition(async () => {
       if (!item.isRead) {
-        const res = await markNotificationRead(item.id);
-        if (!res.ok) {
-          updateNotifications(prevItems, prevUnread);
-          setErrorMessage(res.message);
+        try {
+          const res = await markNotificationRead(item.id);
+          if (!res.ok) {
+            if (requestSeqRef.current === seq) {
+              updateNotifications(prevItems, prevUnread);
+            }
+            setToastError(res.message);
+          }
+        } catch {
+          if (requestSeqRef.current === seq) {
+            updateNotifications(prevItems, prevUnread);
+          }
+          setToastError('알림을 읽음 처리하지 못했어요. 네트워크를 확인해 주세요.');
         }
       }
       if (item.href) {
@@ -165,8 +199,10 @@ export function NotificationMenu({
   const handleMarkAllRead = () => {
     if (unreadCount === 0 || isPending) return;
     setErrorMessage(null);
+    setToastError(null);
     const prevItems = items;
     const prevUnread = unreadCount;
+    const seq = ++requestSeqRef.current;
 
     updateNotifications(
       items.map((entry) => ({ ...entry, isRead: true })),
@@ -174,10 +210,19 @@ export function NotificationMenu({
     );
 
     startTransition(async () => {
-      const res = await markAllNotificationsRead();
-      if (!res.ok) {
-        updateNotifications(prevItems, prevUnread);
-        setErrorMessage(res.message);
+      try {
+        const res = await markAllNotificationsRead();
+        if (!res.ok) {
+          if (requestSeqRef.current === seq) {
+            updateNotifications(prevItems, prevUnread);
+          }
+          setErrorMessage(res.message);
+        }
+      } catch {
+        if (requestSeqRef.current === seq) {
+          updateNotifications(prevItems, prevUnread);
+        }
+        setErrorMessage('알림을 모두 읽음 처리하지 못했어요. 네트워크를 확인해 주세요.');
       }
     });
   };
@@ -308,6 +353,16 @@ export function NotificationMenu({
             )}
           </div>
         </section>
+      )}
+
+      {toastError && (
+        <p
+          role="alert"
+          className="fixed inset-x-(--space-md) bottom-(--space-lg) z-50 mx-auto flex max-w-137.5 items-center gap-2 rounded-(--radius-sm) border border-(--point-error) bg-(--point-error-bg) px-(--space-sm) py-3 text-(length:--fs-body-sub) text-(--point-error) shadow-md"
+        >
+          <TriangleAlert className="size-4 shrink-0" />
+          <span>{toastError}</span>
+        </p>
       )}
     </div>
   );

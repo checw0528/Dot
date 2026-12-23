@@ -79,9 +79,11 @@ export async function getNotificationSummary(
   });
 
   const fallbackUnread = items.filter((item) => !item.isRead).length;
+  const hasError = Boolean(listRes.error || countRes.error);
 
   return {
     items,
     unreadCount: countRes.error ? fallbackUnread : (countRes.count ?? 0),
+    hasError,
   };
 }
