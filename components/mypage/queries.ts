@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 
+import { getCurrentUser } from '@/components/auth/get-current-user';
 import { getProfileAssetUrl } from '@/components/common/profile-asset';
 import { createClient } from '@/lib/supabase/server';
 
@@ -16,9 +17,7 @@ import type { Profile } from './types';
 export const getMyProfile = cache(async (): Promise<Profile> => {
   await connection();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   if (!user) redirect(ROUTES.login);
 
   const { data, error } = await supabase

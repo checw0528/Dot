@@ -2,6 +2,7 @@
 export const ROUTES = {
   feed: '/feed',
   login: '/login',
+  withdrawApi: '/api/account/withdraw', // 담당: 채찬욱
   forgotPassword: '/forgot-password',
   post: (postId: string) => `/posts/${postId}`,
   blog: (nickname: string) => `/users/${encodeURIComponent(nickname)}`,

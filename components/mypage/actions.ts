@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { getAuthErrorMessage } from '@/components/auth/auth-errors';
+import { getCurrentUser } from '@/components/auth/get-current-user';
 import { NICKNAME_ERROR } from '@/components/auth/schemas';
 import { PROFILE_BUCKET } from '@/components/common/profile-asset';
 import { createClient } from '@/lib/supabase/server';
@@ -22,9 +23,7 @@ export async function updateProfile(
   formData: FormData,
 ): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   if (!user) return { ok: false, message: '로그인이 필요해요. 다시 로그인해 주세요.' };
 
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
@@ -92,7 +91,7 @@ export async function updateProfile(
   }
 
   revalidatePath('/', 'layout'); // 헤더에도 닉네임이 나와서 전체를 갱신한다
-  redirect(ROUTES.mypage);
+  redirect(`${ROUTES.mypage}?saved=profile`); // 마이페이지에서 저장 알림을 띄운다
 }
 
 export async function changePassword(
@@ -100,9 +99,7 @@ export async function changePassword(
   formData: FormData,
 ): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   if (!user?.email) return { ok: false, message: '로그인이 필요해요. 다시 로그인해 주세요.' };
 
   const parsed = passwordChangeSchema.safeParse(Object.fromEntries(formData));
