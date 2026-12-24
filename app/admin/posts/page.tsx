@@ -1,59 +1,40 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Suspense } from 'react';
-
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
-import { Forbidden } from '@/components/common/Forbidden';
+import { AdminGate } from '@/components/admin/AdminGate';
+import { AdminListPage } from '@/components/admin/AdminListPage';
+import { PostSection } from '@/components/admin/PostSection';
+import { getAdminPosts } from '@/components/admin/queries';
+import { toPage } from '@/components/admin/search-params';
 import { ROUTES } from '@/lib/routes';
-import { createClient } from '@/lib/supabase/server';
+
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: '게시글 관리',
-  description: '관리자 게시글 관리',
+  description: '비공개와 임시저장을 포함한 모든 게시글을 관리해요.',
 };
 
-async function AdminPostsContent() {
-  const supabase = await createClient();
-  const { data: isAdmin, error } = await supabase.rpc('is_admin');
+type AdminPostsPageProps = {
+  searchParams: Promise<{ page?: string }>;
+};
 
-  if (error) {
-    console.error('[AdminPostsPage] is_admin failed', error);
-  }
-  if (isAdmin !== true) {
-    return <Forbidden />;
-  }
-
+export default function AdminPostsPage({ searchParams }: AdminPostsPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-298.5 flex-1 flex-col gap-8 px-(--page-padding-x) py-8">
-      <AdminPageHeader description="전체 게시글을 조회하고 관리합니다." />
-      <section className="flex min-h-48 flex-col items-center justify-center gap-(--space-xs) rounded-(--radius-md) border border-(--border-default) p-(--space-md) text-center">
-        <p className="type-subheading">게시글 관리</p>
-        <p className="type-body text-(--text-sub)">
-          관리자 대시보드의 게시글 관리 섹션 또는 통합 검색에서 게시글을 조회·관리할 수 있어요.
-        </p>
-        <div className="mt-(--space-xs) flex items-center gap-(--space-xs)">
-          <Link
-            href={`${ROUTES.admin}#posts`}
-            className="rounded-(--radius-sm) bg-(--button-primary) px-(--space-md) py-(--space-xs) text-(length:--fs-body-sub) text-(--text-inverse)"
-          >
-            대시보드 게시글 관리로 이동
-          </Link>
-          <Link
-            href={ROUTES.adminSearch}
-            className="rounded-(--radius-sm) border border-(--border-default) px-(--space-md) py-(--space-xs) text-(length:--fs-body-sub) text-(--text-default)"
-          >
-            관리자 통합 검색
-          </Link>
-        </div>
-      </section>
-    </main>
+    <AdminGate>
+      <AdminListPage currentHref={ROUTES.adminPosts}>
+        <PostsWithPage searchParams={searchParams} />
+      </AdminListPage>
+    </AdminGate>
   );
 }
 
-export default function AdminPostsPage() {
+async function PostsWithPage({ searchParams }: AdminPostsPageProps) {
+  const page = toPage((await searchParams).page);
+  const posts = await getAdminPosts(page);
+
   return (
-    <Suspense fallback={<div className="mx-auto min-h-80 w-full max-w-298.5 p-8" />}>
-      <AdminPostsContent />
-    </Suspense>
+    <PostSection
+      posts={posts}
+      page={page}
+      getHref={(nextPage) => `${ROUTES.adminPosts}?page=${nextPage}`}
+    />
   );
 }

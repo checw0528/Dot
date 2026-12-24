@@ -24,10 +24,10 @@ export function CommentResults({ comments, totalCount }: CommentResultsProps) {
       <AdminTable label="댓글 검색 결과" columns={COLUMNS}>
         {comments.map((comment) => (
           <tr key={comment.id} className="font-normal">
-            <td className="text-(length:--fs-body-sub) leading-5.5 text-(--text-default)">
+            <td className="text-(length:--fs-body-sub) leading-5.5 wrap-anywhere text-(--text-default)">
               <ResultLink href={getCommentHref(comment.id)}>{comment.content}</ResultLink>
             </td>
-            <td className="text-(--text-default)">{comment.postTitle}</td>
+            <td className="wrap-anywhere text-(--text-default)">{comment.postTitle}</td>
             <td>
               <mark className="rounded-(--radius-sm) bg-(--border-default) px-1 py-0.5 text-(--text-default)">
                 {comment.authorName}

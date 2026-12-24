@@ -15,18 +15,18 @@ import type { AdminComment, PagedList } from './types';
 
 type CommentSectionProps = {
   comments: PagedList<AdminComment> | null;
-  selectedId: number | null; // 검색 결과에서 골라 온 댓글
+  selectedId?: number | null; // 검색 결과에서 골라 온 댓글
   page: number;
   getHref: (page: number) => string;
 };
 
 const COLUMNS = [
-  { label: '댓글 내용' },
-  { label: '구분' },
-  { label: '작성자' },
-  { label: '원글' },
-  { label: '작성일' },
-  { label: '관리', className: 'text-right' },
+  { label: '댓글 내용', className: 'w-5/12' },
+  { label: '구분', className: 'w-1/12' },
+  { label: '작성자', className: 'w-1/8' },
+  { label: '원글', className: 'w-1/6' },
+  { label: '작성일', className: 'w-1/12' },
+  { label: '관리', className: 'w-1/8 text-right' },
 ];
 
 export function CommentSection({ comments, selectedId, page, getHref }: CommentSectionProps) {
@@ -39,7 +39,12 @@ export function CommentSection({ comments, selectedId, page, getHref }: CommentS
     >
       {comments ? (
         <>
-          <AdminTable label="댓글 목록" columns={COLUMNS} isInset>
+          <AdminTable
+            label="댓글 목록"
+            columns={COLUMNS}
+            isInset
+            emptyMessage="아직 댓글이 없어요."
+          >
             {comments.items.map((comment) => (
               <tr
                 key={comment.id}
@@ -47,7 +52,7 @@ export function CommentSection({ comments, selectedId, page, getHref }: CommentS
                 aria-current={comment.id === selectedId || undefined}
                 className="aria-[current=true]:bg-(--bg-sub)"
               >
-                <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
+                <td className="text-(length:--fs-body-sub) leading-5.5 font-normal wrap-anywhere text-(--text-default)">
                   {comment.content}
                   {comment.isEdited && ' (수정됨)'}
                 </td>
@@ -62,7 +67,7 @@ export function CommentSection({ comments, selectedId, page, getHref }: CommentS
                   </span>
                 </td>
                 <td className="text-(length:--fs-body-sub) font-normal">{comment.authorName}</td>
-                <td>
+                <td className="wrap-anywhere">
                   {comment.postId ? (
                     <ResultLink href={ROUTES.post(comment.postId)}>{comment.postTitle}</ResultLink>
                   ) : (

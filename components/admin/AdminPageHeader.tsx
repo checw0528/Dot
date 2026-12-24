@@ -5,17 +5,18 @@ import { ROUTES } from '@/lib/routes';
 
 type AdminPageHeaderProps = {
   description?: string;
-  isCategoryPage?: boolean;
+  currentHref: string; // 지금 보고 있는 메뉴의 주소
 };
 
 const TABS = [
-  { label: '회원 관리', href: `${ROUTES.admin}#users` },
-  { label: '게시글 관리', href: `${ROUTES.admin}#posts` },
-  { label: '댓글 관리', href: `${ROUTES.admin}#comments` },
+  { label: '대시보드', href: ROUTES.admin },
+  { label: '회원 관리', href: ROUTES.adminUsers },
+  { label: '게시글 관리', href: ROUTES.adminPosts },
+  { label: '댓글 관리', href: ROUTES.adminComments },
   { label: '카테고리 · 작업 유형 · 도구', href: ROUTES.adminCategories },
 ];
 
-export function AdminPageHeader({ description, isCategoryPage = false }: AdminPageHeaderProps) {
+export function AdminPageHeader({ description, currentHref }: AdminPageHeaderProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-(--space-sm)">
       <div className="flex flex-col gap-2">
@@ -28,7 +29,7 @@ export function AdminPageHeader({ description, isCategoryPage = false }: AdminPa
       </div>
       <nav aria-label="관리자 메뉴" className="flex flex-wrap gap-1">
         {TABS.map(({ label, href }) => {
-          const isActive = isCategoryPage && href === ROUTES.adminCategories;
+          const isActive = href === currentHref;
           return (
             <Link
               key={href}

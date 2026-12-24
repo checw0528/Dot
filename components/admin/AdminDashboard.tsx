@@ -5,18 +5,16 @@ import { AdminSummary } from './AdminSummary';
 import { CommentSection } from './CommentSection';
 import { PostSection } from './PostSection';
 import { getAdminComments, getAdminPosts, getAdminStats, getAdminUsers } from './queries';
-import { ScrollToHash } from './ScrollToHash';
 import { UserSection } from './UserSection';
 
 export type DashboardPages = { users: number; posts: number; comments: number };
 
 type AdminDashboardProps = {
   pages: DashboardPages;
-  selectedCommentId: number | null;
   today: string;
 };
 
-export async function AdminDashboard({ pages, selectedCommentId, today }: AdminDashboardProps) {
+export async function AdminDashboard({ pages, today }: AdminDashboardProps) {
   const [stats, users, posts, comments] = await Promise.all([
     getAdminStats(),
     getAdminUsers(pages.users),
@@ -38,7 +36,7 @@ export async function AdminDashboard({ pages, selectedCommentId, today }: AdminD
   return (
     <main className="mx-auto flex w-full max-w-298.5 flex-col gap-8 px-(--page-padding-x) py-8">
       <div className="flex flex-col gap-(--space-sm)">
-        <AdminPageHeader />
+        <AdminPageHeader currentHref={ROUTES.admin} />
         <AdminSummary stats={stats} />
       </div>
       <UserSection
@@ -49,13 +47,7 @@ export async function AdminDashboard({ pages, selectedCommentId, today }: AdminD
         getHref={getHref('users')}
       />
       <PostSection posts={posts} page={pages.posts} getHref={getHref('posts')} />
-      <CommentSection
-        comments={comments}
-        selectedId={selectedCommentId}
-        page={pages.comments}
-        getHref={getHref('comments')}
-      />
-      <ScrollToHash selectedId={selectedCommentId} />
+      <CommentSection comments={comments} page={pages.comments} getHref={getHref('comments')} />
     </main>
   );
 }

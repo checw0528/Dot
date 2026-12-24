@@ -21,12 +21,12 @@ type PostSectionProps = {
 };
 
 const COLUMNS = [
-  { label: '제목' },
-  { label: '작성자' },
-  { label: '분류' },
-  { label: '상태' },
-  { label: '작성일' },
-  { label: '관리', className: 'text-right' },
+  { label: '제목', className: 'w-1/3' },
+  { label: '작성자', className: 'w-1/8' },
+  { label: '분류', className: 'w-1/6' },
+  { label: '상태', className: 'w-1/12' },
+  { label: '작성일', className: 'w-1/12' },
+  { label: '관리', className: 'w-1/5 text-right' },
 ];
 
 export function PostSection({ posts, page, getHref }: PostSectionProps) {
@@ -39,10 +39,15 @@ export function PostSection({ posts, page, getHref }: PostSectionProps) {
     >
       {posts ? (
         <>
-          <AdminTable label="게시글 목록" columns={COLUMNS} isInset>
+          <AdminTable
+            label="게시글 목록"
+            columns={COLUMNS}
+            isInset
+            emptyMessage="아직 게시글이 없어요."
+          >
             {posts.items.map((post) => (
               <tr key={post.id}>
-                <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
+                <td className="text-(length:--fs-body-sub) leading-5.5 font-normal wrap-anywhere text-(--text-default)">
                   <ResultLink href={ROUTES.post(post.id)}>{post.title}</ResultLink>
                 </td>
                 <td className="text-(length:--fs-body-sub) leading-5.5 font-normal">
@@ -52,7 +57,7 @@ export function PostSection({ posts, page, getHref }: PostSectionProps) {
                 <td>
                   <span
                     className={clsx(
-                      'inline-block rounded-(--radius-pill) border px-2.5 py-0.75 text-(length:--fs-body-sub) leading-5.5',
+                      'inline-block rounded-(--radius-pill) border whitespace-nowrap px-2.5 py-0.75 text-(length:--fs-body-sub) leading-5.5',
                       post.status === '공개'
                         ? 'border-(--border-default) text-(--text-default)'
                         : 'border-(--bg-sub) bg-(--bg-sub) text-(--text-muted)',

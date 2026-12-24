@@ -29,7 +29,7 @@ export function PostResults({ posts, totalCount }: PostResultsProps) {
       <AdminTable label="게시글 검색 결과" columns={COLUMNS}>
         {posts.map((post) => (
           <tr key={post.id}>
-            <td>
+            <td className="wrap-anywhere">
               <p className="text-(length:--fs-body-sub) leading-4.5 font-bold text-(--text-default)">
                 <ResultLink href={ROUTES.post(post.id)}>{post.title}</ResultLink>
               </p>

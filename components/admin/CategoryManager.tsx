@@ -6,6 +6,8 @@ import { FieldError } from '@/components/auth/FieldError';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useLeaveGuard } from '@/components/post/useLeaveGuard';
 
+import { ROUTES } from '@/lib/routes';
+
 import { AdminPageHeader } from './AdminPageHeader';
 import { useAdminToast } from './AdminToastProvider';
 import { saveCategorySettings } from './category-actions';
@@ -85,7 +87,7 @@ export function CategoryManager({ categories, workTypes, tools }: CategoryManage
     <main className="mx-auto flex w-full max-w-298.5 flex-col gap-5 px-(--page-padding-x) pt-10 pb-(--space-xl)">
       <AdminPageHeader
         description={`카테고리(${categories.length}종), 작업 유형(${workTypes.length}종) 및 분야별 기본 사용 도구를 관리해요. 저장하면 글쓰기 화면에 반영돼요.`}
-        isCategoryPage
+        currentHref={ROUTES.adminCategories}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-(--space-xs)">
