@@ -4,6 +4,8 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 
+import { getAuthCookieOptions, SESSION_ONLY_COOKIE } from './session-only';
+
 import type { Database } from '@/types/database.types';
 
 export async function createClient() {
@@ -27,8 +29,10 @@ export async function createClient() {
       },
       setAll(cookiesToSet) {
         try {
+          // 같은 요청에서 지운 쿠키도 빈 값으로 남으므로 has가 아니라 값으로 확인한다
+          const isSessionOnly = cookieStore.get(SESSION_ONLY_COOKIE)?.value === '1';
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, getAuthCookieOptions(value, options, isSessionOnly));
           });
         } catch {
           // 서버 컴포넌트에서는 쿠키를 직접 쓸 수 없으므로 무시합니다.
