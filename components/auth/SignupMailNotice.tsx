@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
 
+import { ROUTES } from '@/lib/routes';
+
 import { AuthLayout } from './AuthLayout';
-import { ROUTES } from './auth-routes';
 
 // 가입 후 메일 인증이 필요할 때 보여준다
 export function SignupMailNotice() {

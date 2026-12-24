@@ -4,10 +4,10 @@ import { connection } from 'next/server';
 
 import { getProfileById } from '@/components/mypage/queries';
 import { getSchedulesByUser } from '@/components/schedule/queries';
+import { formatDate } from '@/lib/date';
 
 import { toGrowthComparison } from './growth';
 import { toAdminPost, toAuthorName, toUserRole } from './mappers';
-import { formatKoreanDate } from './format';
 import { requireAdmin } from './require-admin';
 import { searchResponseSchema } from './schemas';
 import { isAccountSuspended, toSuspensionDuration } from './suspension';
@@ -107,7 +107,7 @@ export async function getAdminUsers(page: number): Promise<PagedList<AdminUser> 
         ? toSuspensionDuration(account?.suspended_duration ?? null)
         : null,
       isMe: profile.id === admin.user.id,
-      joinedAt: formatKoreanDate(profile.created_at),
+      joinedAt: formatDate(profile.created_at),
     };
   });
   return { items, totalCount: count ?? items.length };
@@ -181,7 +181,7 @@ export async function getAdminComments(page: number): Promise<PagedList<AdminCom
     authorName: toAuthorName(comment.profiles?.nickname),
     postId: comment.posts?.id ?? null,
     postTitle: comment.posts?.title || '제목 없음',
-    createdAt: formatKoreanDate(comment.created_at),
+    createdAt: formatDate(comment.created_at),
   }));
   return { items, totalCount: count ?? items.length };
 }
@@ -243,7 +243,7 @@ export async function searchAdmin(
       status: user.status,
       suspendedDuration: toSuspensionDuration(user.suspended_duration),
       isMe: user.id === admin.user.id,
-      joinedAt: formatKoreanDate(user.created_at),
+      joinedAt: formatDate(user.created_at),
       postCount: user.post_count,
     })),
     posts: posts.map((post) =>
@@ -261,7 +261,7 @@ export async function searchAdmin(
       authorName: toAuthorName(comment.author_nickname),
       postId: null,
       postTitle: comment.post_title || '제목 없음',
-      createdAt: formatKoreanDate(comment.created_at),
+      createdAt: formatDate(comment.created_at),
     })),
   };
 }
@@ -307,7 +307,7 @@ export async function getUserGrowth(userId: string): Promise<UserGrowthData | nu
     .map((post) => ({
       id: post.id,
       title: post.title || '제목 없음',
-      date: formatKoreanDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
+      date: formatDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
       workType: post.work_types?.name ?? '기타',
       isPublic: post.visibility === 'public',
       description: (post.content_text ?? '').trim().slice(0, TIMELINE_TEXT_LENGTH),

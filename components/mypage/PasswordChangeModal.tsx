@@ -8,10 +8,12 @@ import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { runAction } from '@/components/auth/run-action';
+import { ROUTES } from '@/lib/routes';
 
 import { changePassword } from './actions';
 import { Modal } from './Modal';
-import { ROUTES } from './mypage-routes';
+import { ResetMailButton } from './ResetMailButton';
 import { passwordChangeSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
@@ -30,7 +32,7 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
   const router = useRouter();
 
   async function submitPassword(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await changePassword(prev, formData);
+    const nextResult = await runAction(() => changePassword(prev, formData));
     if (nextResult.ok) router.push(`${ACCOUNT_HREF}&changed=password`, { scroll: false });
     else setFieldErrors(nextResult.fieldErrors ?? {});
     return nextResult;
@@ -97,11 +99,9 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           errorMessage={fieldErrors.newPasswordConfirm?.[0]}
         />
 
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 rounded-(--radius-sm) bg-(--bg-sub) px-(--space-xs) text-(length:--fs-caption) leading-4 font-medium">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 rounded-(--radius-sm) bg-(--bg-sub) p-(--space-xs) text-(length:--fs-caption) leading-4 font-medium">
           <p className="text-(--text-sub)">현재 비밀번호가 기억나지 않나요?</p>
-          <Link href={ROUTES.forgotPassword} className="text-(--point-purple-dark)">
-            이메일로 재설정 링크 받기
-          </Link>
+          <ResetMailButton email={email} />
         </div>
 
         <footer className="flex items-center justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-xs) leading-5 font-bold">

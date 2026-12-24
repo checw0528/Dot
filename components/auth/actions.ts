@@ -5,10 +5,10 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
 
 import { getAuthErrorMessage } from './auth-errors';
-import { ROUTES } from './auth-routes';
 import { getResetSession } from './reset-session';
 import {
   forgotPasswordSchema,
@@ -171,7 +171,7 @@ export async function resetPassword(
   if (signOutError) console.error('[resetPassword] 로그아웃 실패', signOutError);
 
   revalidatePath('/', 'layout');
-  redirect(ROUTES.passwordReset);
+  redirect(`${ROUTES.login}?reset=true`);
 }
 
 export async function logout() {
@@ -185,10 +185,10 @@ export async function logout() {
 
 // 우리 사이트 안의 주소로만 보낸다 (//evil.com 같은 외부 주소를 막는다)
 function getSafeNextPath(next: FormDataEntryValue | null) {
-  if (typeof next !== 'string' || !next.startsWith('/')) return ROUTES.afterLogin;
+  if (typeof next !== 'string' || !next.startsWith('/')) return ROUTES.feed;
 
   const base = 'http://localhost';
-  if (!URL.canParse(next, base)) return ROUTES.afterLogin;
+  if (!URL.canParse(next, base)) return ROUTES.feed;
   const { origin, pathname, search } = new URL(next, base);
-  return origin === base && !pathname.startsWith('//') ? `${pathname}${search}` : ROUTES.afterLogin;
+  return origin === base && !pathname.startsWith('//') ? `${pathname}${search}` : ROUTES.feed;
 }

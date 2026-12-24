@@ -10,9 +10,9 @@ import { getThumbnailId } from '@/components/post/queries';
 import { getTodayInKorea } from '@/components/schedule/calendar';
 import { getCurrentUser } from '@/lib/auth';
 import { formatDate } from '@/lib/date';
+import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
 
-import { ROUTES } from './mypage-routes';
 import { BANNER_ICON_IDS } from './schemas';
 
 import type { SupabaseClient } from '@supabase/supabase-js';

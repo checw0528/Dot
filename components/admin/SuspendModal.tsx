@@ -6,9 +6,9 @@ import { Gavel, Info, X } from 'lucide-react';
 import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
+import { runAction } from '@/components/auth/run-action';
 import { Modal } from '@/components/mypage/Modal';
 
-import { runAction } from './run-action';
 import { MAX_REASON_LENGTH, suspensionSchema } from './schemas';
 import { getReleaseDate, SUSPENSION_DURATIONS, SUSPENSION_LABELS } from './suspension';
 import { suspendUser } from './user-actions';

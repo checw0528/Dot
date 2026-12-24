@@ -3,12 +3,12 @@
 import { useState, useTransition } from 'react';
 
 import { FieldError } from '@/components/auth/FieldError';
+import { runAction } from '@/components/auth/run-action';
 import { getCommentError } from '@/components/comment/schemas';
 import { Modal } from '@/components/mypage/Modal';
 
 import { useAdminToast } from './AdminToastProvider';
 import { updateComment } from './content-actions';
-import { runAction } from './run-action';
 
 import type { SubmitEvent } from 'react';
 import type { AdminComment } from './types';

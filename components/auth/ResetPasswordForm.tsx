@@ -5,15 +5,17 @@ import Link from 'next/link';
 import { CircleCheck, Lock, RotateCcwKey, ShieldCheck } from 'lucide-react';
 import { z } from 'zod';
 
+import { ROUTES } from '@/lib/routes';
+
 import { resetPassword } from './actions';
 import { AuthLayout } from './AuthLayout';
-import { ROUTES } from './auth-routes';
 import { FieldError } from './FieldError';
 import { PasswordField } from './PasswordField';
+import { runAction } from './run-action';
 import { resetPasswordSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
-import type { ResetPasswordFieldErrors } from './types';
+import type { ActionResult, ResetPasswordFieldErrors } from './types';
 
 type ResetPasswordFormProps = {
   email: string;
@@ -22,8 +24,12 @@ type ResetPasswordFormProps = {
 const PASSWORD_RULES = ['8자 이상', '영문·숫자 포함'];
 
 export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
-  const [result, submitAction, isPending] = useActionState(resetPassword, null);
+  const [result, submitAction, isPending] = useActionState(submitPassword, null);
   const [fieldErrors, setFieldErrors] = useState<ResetPasswordFieldErrors>({});
+
+  async function submitPassword(prev: ActionResult | null, formData: FormData) {
+    return runAction(() => resetPassword(prev, formData));
+  }
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

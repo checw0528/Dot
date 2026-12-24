@@ -4,8 +4,8 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 
-import { ROUTES } from '@/components/auth/auth-routes';
 import { getCurrentUser } from '@/components/auth/get-current-user';
+import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
 
 import { getTodayInKorea } from './calendar';

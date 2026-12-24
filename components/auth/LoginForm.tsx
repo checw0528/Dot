@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { ArrowLeft, Check } from 'lucide-react';
 import { z } from 'zod';
 
+import { ROUTES } from '@/lib/routes';
+
 import { login } from './actions';
-import { ROUTES } from './auth-routes';
 import { FieldError } from './FieldError';
 import { PasswordField } from './PasswordField';
-import { runFormAction } from './run-form-action';
+import { runAction } from './run-action';
 import { loginSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
@@ -20,7 +21,7 @@ export function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
 
   async function submitLogin(prev: ActionResult | null, formData: FormData) {
-    return runFormAction(login, prev, formData);
+    return runAction(() => login(prev, formData));
   }
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {

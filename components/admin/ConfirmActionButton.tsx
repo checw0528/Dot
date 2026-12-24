@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react';
 
+import { runAction } from '@/components/auth/run-action';
+
 import { useAdminToast } from './AdminToastProvider';
 import { ConfirmModal } from './ConfirmModal';
-import { runAction } from './run-action';
 
 import type { ReactNode } from 'react';
 import type { ActionResult } from '@/components/auth/types';

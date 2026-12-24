@@ -14,8 +14,6 @@ import { useLeaveGuard } from '@/components/post/useLeaveGuard';
 import { saveUserProfile } from './user-actions';
 import { UserProfileTabs } from './UserProfileTabs';
 
-import type { FormEvent } from 'react';
-import type { ActionResult } from '@/components/auth/types';
 import type { ProfileInfo } from '@/components/mypage/types';
 import type { UserProfileTab } from './UserProfileTabs';
 
@@ -29,30 +27,12 @@ const FORM_ID = 'user-profile-form';
 
 export function UserProfileModal({ profile, onSaved, onClose }: UserProfileModalProps) {
   const [activeTab, setActiveTab] = useState<UserProfileTab>('basic');
-  const [isTextEdited, setIsTextEdited] = useState(false);
   const [leave, setLeave] = useState<(() => void) | null>(null);
-  const form = useProfileForm(profile, saveProfile, onSaved);
-  const isDirty = isTextEdited || form.hasImageChange;
-  const allowLeave = useLeaveGuard(isDirty, (next) => setLeave(() => next));
-
-  // 인터넷이 끊겨도 오류 화면으로 넘어가 입력한 내용을 잃지 않게 한다
-  async function saveProfile(formData: FormData): Promise<ActionResult> {
-    try {
-      return await saveUserProfile(profile.id, formData);
-    } catch (error) {
-      console.error('[UserProfileModal]', error);
-      return { ok: false, message: '저장하지 못했어요. 인터넷 연결을 확인해 주세요.' };
-    }
-  }
-
-  // 사진은 고른 파일이 조건에 맞을 때만 바뀌므로 form.hasImageChange로 따로 확인한다
-  const handleTextEdit = (event: FormEvent) => {
-    const isFile = event.target instanceof HTMLInputElement && event.target.type === 'file';
-    if (!isFile) setIsTextEdited(true);
-  };
+  const form = useProfileForm(profile, saveUserProfile.bind(null, profile.id), onSaved);
+  const allowLeave = useLeaveGuard(form.isDirty, (next) => setLeave(() => next));
 
   const handleClose = () => {
-    if (isDirty) setLeave(() => onClose);
+    if (form.isDirty) setLeave(() => onClose);
     else onClose();
   };
 
@@ -84,7 +64,7 @@ export function UserProfileModal({ profile, onSaved, onClose }: UserProfileModal
 
           {/* 탭을 옮겨도 입력한 내용이 남도록 두 화면을 모두 두고 하나만 보여준다 */}
           <div className="min-h-0 flex-1 overflow-y-auto p-(--space-md)">
-            <div hidden={activeTab !== 'basic'} onChange={handleTextEdit}>
+            <div hidden={activeTab !== 'basic'} onChange={form.handleTextEdit}>
               <BasicInfoPanel
                 formId={FORM_ID}
                 profile={profile}

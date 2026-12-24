@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-import { ROUTES } from './mypage-routes';
+import { ROUTES } from '@/lib/routes';
+
 import { PanelHeader } from './PanelHeader';
 import { PasswordChangedToast } from './PasswordChangedToast';
 
