@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+import { ResetOnHide } from '@/components/mypage/ResetOnHide';
 import { getTodayInKorea } from '@/components/schedule/calendar';
 import { ScheduleCalendar } from '@/components/schedule/ScheduleCalendar';
 
@@ -11,14 +12,17 @@ import { toDotDate } from './growth';
 import { getUserGrowth, getUserSchedules } from './queries';
 import { deleteUserSchedule, saveUserSchedule } from './schedule-actions';
 import { TimelineSection } from './TimelineSection';
+import { UserProfile } from './UserProfile';
 import { UserSchedules } from './UserSchedules';
 
+import type { ProfileInfo } from '@/components/mypage/types';
+
 type UserGrowthProps = {
-  userId: string;
-  userName: string;
+  profile: ProfileInfo;
 };
 
-export async function UserGrowth({ userId, userName }: UserGrowthProps) {
+export async function UserGrowth({ profile }: UserGrowthProps) {
+  const userId = profile.id;
   const [growth, schedules] = await Promise.all([getUserGrowth(userId), getUserSchedules(userId)]);
   const today = getTodayInKorea();
   const latestPost = growth?.posts.at(-1);
@@ -42,7 +46,9 @@ export async function UserGrowth({ userId, userName }: UserGrowthProps) {
               </p>
             )}
           </div>
-          <h1 className="text-(length:--fs-h2) leading-9 font-medium">{userName} 님의 성장 기록</h1>
+          <h1 className="text-(length:--fs-h2) leading-9 font-medium">
+            {profile.nickname} 님의 성장 기록
+          </h1>
           <p className="text-(--text-sub)">
             작업물 통계, Before & After 비교, 활동 타임라인과 성장 흐름을 한눈에 확인하세요.
           </p>
@@ -56,9 +62,13 @@ export async function UserGrowth({ userId, userName }: UserGrowthProps) {
         </Link>
       </header>
 
+      <UserProfile profile={profile} />
+
       {growth ? (
         <>
-          <BeforeAfterSection comparisons={growth.comparisons} />
+          <ResetOnHide>
+            <BeforeAfterSection userId={userId} comparisons={growth.comparisons} today={today} />
+          </ResetOnHide>
           <TimelineSection posts={growth.posts} today={today} />
         </>
       ) : (

@@ -4,18 +4,22 @@ import { FieldError } from '@/components/auth/FieldError';
 import { useNicknameCheck } from '@/components/auth/useNicknameCheck';
 
 type ProfileNicknameFieldProps = {
+  userId: string;
   defaultValue: string;
   errorMessage?: string;
   onErrorChange: (messages: string[] | undefined) => void;
 };
 
 export function ProfileNicknameField({
+  userId,
   defaultValue,
   errorMessage,
   onErrorChange,
 }: ProfileNicknameFieldProps) {
-  const { inputRef, isAvailable, isChecking, handleCheck, handleEdit } =
-    useNicknameCheck(onErrorChange);
+  const { inputRef, isAvailable, isChecking, handleCheck, handleEdit } = useNicknameCheck(
+    onErrorChange,
+    userId,
+  );
 
   return (
     <div className="flex max-w-170 flex-col gap-1">

@@ -1,8 +1,9 @@
 import type { BannerIconId, PasswordChangeInput, ProfileInput } from './schemas';
 
-export type Profile = {
+// 프로필 설정에서 고치는 정보. 본인 화면과 관리자 화면이 같이 쓴다
+export type ProfileInfo = {
+  id: string;
   nickname: string;
-  email: string;
   bio: string;
   school: string;
   major: string;
@@ -13,6 +14,8 @@ export type Profile = {
   bannerUrl: string | null;
   bannerIcon: BannerIconId;
 };
+
+export type Profile = ProfileInfo & { email: string };
 
 // 목록의 한 페이지. page는 실제로 보여주는 페이지 번호다
 export type PagedItems<T> = { items: T[]; page: number; pageCount: number };

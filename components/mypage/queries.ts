@@ -15,7 +15,9 @@ import { createClient } from '@/lib/supabase/server';
 import { ROUTES } from './mypage-routes';
 import { BANNER_ICON_IDS } from './schemas';
 
-import type { LikedPost, MyComment, MyPost, PagedItems, Profile } from './types';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database.types';
+import type { LikedPost, MyComment, MyPost, PagedItems, Profile, ProfileInfo } from './types';
 
 const MY_POSTS_PAGE_SIZE = 9;
 const LIKED_POSTS_PAGE_SIZE = 6;
@@ -35,21 +37,30 @@ export const getMyProfile = cache(async (): Promise<Profile> => {
   const user = await getAuthUser(supabase);
   if (!user) redirect(ROUTES.login);
 
+  const profile = await getProfileById(supabase, user.id);
+  if (!profile) throw new Error('프로필을 불러오지 못했습니다.');
+  return { ...profile, email: user.email ?? '' };
+});
+
+// 본인 화면과 관리자 화면이 같이 쓴다. 없거나 탈퇴한 회원이면 null, 불러오지 못하면 오류 화면으로 보낸다
+export async function getProfileById(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<ProfileInfo | null> {
   const { data, error } = await supabase
     .from('profiles')
     .select(
-      'nickname, bio, school, major, grade_status, desired_field, desired_job, avatar_path, banner_path, banner_icon',
+      'id, nickname, bio, school, major, grade_status, desired_field, desired_job, avatar_path, banner_path, banner_icon',
     )
-    .eq('auth_user_id', user.id)
+    .eq('id', userId)
+    .is('deleted_at', null)
     .maybeSingle();
-  if (error || !data) {
-    console.error('[getMyProfile]', error);
-    throw new Error('프로필을 불러오지 못했습니다.');
-  }
+  if (error) throw new Error('프로필을 불러오지 못했습니다.', { cause: error });
+  if (!data) return null;
 
   return {
+    id: data.id,
     nickname: data.nickname ?? '',
-    email: user.email ?? '',
     bio: data.bio ?? '',
     school: data.school ?? '',
     major: data.major ?? '',
@@ -60,7 +71,7 @@ export const getMyProfile = cache(async (): Promise<Profile> => {
     bannerUrl: getProfileAssetUrl(supabase, data.banner_path),
     bannerIcon: BANNER_ICON_IDS.find((id) => id === data.banner_icon) ?? 'none',
   };
-});
+}
 
 // 아래 목록 조회는 실패하면 null을 주고, 화면은 그 자리에만 안내를 보여준다
 // 내 공개·비공개 글. 임시저장 글은 글쓰기 화면의 '임시저장된 글'에서만 본다

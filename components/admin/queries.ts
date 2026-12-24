@@ -2,6 +2,7 @@ import 'server-only';
 
 import { connection } from 'next/server';
 
+import { getProfileById } from '@/components/mypage/queries';
 import { getSchedulesByUser } from '@/components/schedule/queries';
 
 import { toGrowthComparison } from './growth';
@@ -25,6 +26,7 @@ import type {
 
 export const ADMIN_PAGE_SIZE = 10;
 export const SEARCH_PAGE_SIZE = 20;
+const TIMELINE_TEXT_LENGTH = 40; // 타임라인 설명에 보여줄 본문 길이
 
 const getRange = (page: number) =>
   [(page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE - 1] as const;
@@ -237,19 +239,10 @@ export async function searchAdmin(
   };
 }
 
-export async function getAdminUserName(userId: string) {
+export async function getUserProfile(userId: string) {
   await connection();
   const admin = await requireAdmin();
-  if (!admin) return null;
-
-  const { data, error } = await admin.supabase
-    .from('profiles')
-    .select('nickname')
-    .eq('id', userId)
-    .is('deleted_at', null)
-    .maybeSingle();
-  if (error) console.error('[getAdminUserName]', error);
-  return data?.nickname ?? null;
+  return admin && getProfileById(admin.supabase, userId);
 }
 
 export async function getUserSchedules(userId: string) {
@@ -264,10 +257,10 @@ export async function getUserGrowth(userId: string): Promise<UserGrowthData | nu
   const admin = await requireAdmin();
   if (!admin) return null;
 
-  const [posts, comparisons] = await Promise.all([
+  const [posts, comparisons, workTypes] = await Promise.all([
     admin.supabase
       .from('posts')
-      .select('id, title, visibility, published_at, created_at, categories(name), work_types(name)')
+      .select('id, title, content_text, visibility, published_at, created_at, work_types(name)')
       .eq('author_id', userId)
       .eq('status', 'published'),
     admin.supabase
@@ -276,9 +269,10 @@ export async function getUserGrowth(userId: string): Promise<UserGrowthData | nu
       .eq('user_id', userId)
       .order('created_at')
       .order('id'),
+    admin.supabase.from('work_types').select('name').order('sort_order'),
   ]);
-  if (posts.error || comparisons.error) {
-    console.error('[getUserGrowth]', posts.error ?? comparisons.error);
+  if (posts.error || comparisons.error || workTypes.error) {
+    console.error('[getUserGrowth]', posts.error ?? comparisons.error ?? workTypes.error);
     return null;
   }
 
@@ -287,14 +281,18 @@ export async function getUserGrowth(userId: string): Promise<UserGrowthData | nu
       id: post.id,
       title: post.title || '제목 없음',
       date: formatKoreanDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
-      workType: post.work_types?.name ?? '미분류',
-      category: post.categories?.name ?? '미분류',
+      workType: post.work_types?.name ?? '기타',
       isPublic: post.visibility === 'public',
+      description: (post.content_text ?? '').trim().slice(0, TIMELINE_TEXT_LENGTH),
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
 
+  const workTypeNames = workTypes.data.map(({ name }) => name);
+
   return {
     posts: growthPosts,
-    comparisons: comparisons.data.map((row, i) => toGrowthComparison(row, i, growthPosts)),
+    comparisons: comparisons.data.map((row, i) =>
+      toGrowthComparison(row, i, growthPosts, workTypeNames),
+    ),
   };
 }
