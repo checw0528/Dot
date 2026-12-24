@@ -4,7 +4,6 @@ import { ROUTES } from '@/lib/routes';
 
 import { CategoryShowcase } from './CategoryShowcase';
 import { DeadlineBanner } from './DeadlineBanner';
-import { LoginRequiredModal } from './LoginRequiredModal';
 
 import type { Category, Deadline } from './types';
 
@@ -12,15 +11,9 @@ type MainFeedProps = {
   categories: Category[];
   deadline: Deadline | null;
   isLoggedIn?: boolean;
-  isLoginModalOpen?: boolean;
 };
 
-export function MainFeed({
-  categories,
-  deadline,
-  isLoggedIn = false,
-  isLoginModalOpen = false,
-}: MainFeedProps) {
+export function MainFeed({ categories, deadline, isLoggedIn = false }: MainFeedProps) {
   return (
     <main className="page flex w-full flex-1 flex-col overflow-x-clip">
       {/* 화면이 길면 남는 높이를 제목, 카드, 버튼 사이에 고르게 나눈다. */}
@@ -48,8 +41,6 @@ export function MainFeed({
           )}
         </div>
       </div>
-
-      {isLoginModalOpen && <LoginRequiredModal />}
     </main>
   );
 }

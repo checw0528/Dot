@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { getCategoryHref } from './category-query';
@@ -20,6 +20,7 @@ type CategoryOrbitProps = {
 
 export function CategoryOrbit({ categories }: CategoryOrbitProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const listRef = useRef<HTMLUListElement>(null);
   const frameIdRef = useRef(0);
 
@@ -32,7 +33,7 @@ export function CategoryOrbit({ categories }: CategoryOrbitProps) {
     const cardTime = Number(card.getAnimations()[0]?.currentTime ?? 0);
     const phase = (cardTime / ORBIT_DURATION_MS) % 1;
     if (Math.min(phase, 1 - phase) < FRONT_PHASE_RANGE) {
-      router.push(getCategoryHref(slug));
+      startTransition(() => router.push(getCategoryHref(slug)));
       return;
     }
 
@@ -61,7 +62,11 @@ export function CategoryOrbit({ categories }: CategoryOrbitProps) {
   };
 
   return (
-    <ul ref={listRef} className="relative isolate hidden h-122.5 w-full lg:block">
+    <ul
+      ref={listRef}
+      aria-busy={isPending}
+      className="relative isolate hidden h-122.5 w-full aria-busy:**:cursor-progress lg:block"
+    >
       {categories.map((category, index) => (
         <OrbitCard
           key={category.slug}

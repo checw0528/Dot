@@ -14,6 +14,7 @@ import { Pagination } from './Pagination';
 import { SearchFilterDialog } from './SearchFilterDialog';
 import { SortMenu } from './SortMenu';
 
+import type { MouseEvent } from 'react';
 import type { Viewer } from '@/components/common/types';
 import type { Category, CategoryPost, CategoryQuery, SearchTool } from './types';
 
@@ -33,6 +34,13 @@ type CategoryPostsModalProps = {
 const ARROW_CLASS =
   'size-8 shrink-0 place-items-center rounded-full border border-(--border-default) bg-(--bg-default)';
 
+// 팝업 바깥의 어두운 바탕은 dialog에 딸려 있어서, 누른 위치로 안팎을 구분한다.
+const isBackdropEvent = ({ target, currentTarget, clientX, clientY }: MouseEvent<HTMLElement>) => {
+  if (target !== currentTarget) return false;
+  const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+  return clientX < left || clientX > right || clientY < top || clientY > bottom;
+};
+
 export function CategoryPostsModal({
   category,
   categories,
@@ -46,6 +54,7 @@ export function CategoryPostsModal({
   const router = useRouter();
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const isBackdropPressedRef = useRef(false);
   const [openPanel, setOpenPanel] = useState<CategoryPanel>(query.isSearchOpen ? 'search' : 'none');
 
   // 뒤로 가기 등으로 주소의 ?panel= 값이 바뀌면 검색 팝업도 맞춰 열고 닫는다.
@@ -83,10 +92,18 @@ export function CategoryPostsModal({
     ...tools.filter(({ id }) => query.toolIds.includes(id)).map(({ name }) => name),
   ].filter(Boolean);
 
-  const handleClose = () => router.push(ROUTES.feed);
-  // Esc로 닫았을 때만 메인으로 간다. 다른 화면으로 떠나며 닫힌 경우는 건너뛴다.
+  // 팝업을 먼저 닫고 주소를 바꾼다. 그래야 이동을 기다리지 않고 바로 사라진다.
+  const handleClose = () => dialogRef.current?.close();
+  // 다른 화면으로 떠나며 닫힌 경우는 건너뛴다.
   const handleDialogClose = () => {
-    if (dialogRef.current && !dialogRef.current.open) handleClose();
+    if (dialogRef.current && !dialogRef.current.open) router.push(ROUTES.feed);
+  };
+  // 바탕을 눌러도 메인으로 나간다. 팝업 안에서 끌다가 바탕에서 손을 뗀 경우는 건너뛴다.
+  const handlePointerDown = (event: MouseEvent<HTMLDialogElement>) => {
+    isBackdropPressedRef.current = isBackdropEvent(event);
+  };
+  const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
+    if (isBackdropPressedRef.current && isBackdropEvent(event)) handleClose();
   };
   const handleSortToggle = () => setOpenPanel((prev) => (prev === 'sort' ? 'none' : 'sort'));
   const handleSearchOpen = () => setOpenPanel('search');
@@ -97,8 +114,10 @@ export function CategoryPostsModal({
       ref={dialogRef}
       tabIndex={-1}
       onClose={handleDialogClose}
+      onPointerDown={handlePointerDown}
+      onClick={handleBackdropClick}
       aria-labelledby={titleId}
-      className="m-auto w-11/12 max-w-330 rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) p-(--space-md) text-(--text-default) shadow-2xl outline-none backdrop:bg-(--raw-logo)/50"
+      className="m-auto w-11/12 max-w-330 rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) p-(--space-md) text-(--text-default) opacity-0 shadow-2xl transition-[opacity,display,overlay] transition-discrete duration-200 outline-none backdrop:bg-(--raw-logo)/50 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:opacity-100 open:backdrop:opacity-100 motion-reduce:transition-none motion-reduce:backdrop:transition-none starting:open:opacity-0 starting:open:backdrop:opacity-0"
     >
       <CategoryPostsHeader
         titleId={titleId}

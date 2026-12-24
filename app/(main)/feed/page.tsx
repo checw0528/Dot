@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { MainFeedFallback } from '@/components/main/MainFeedFallback';
-import { MainFeedSection } from '@/components/main/MainFeedSection';
+import { LoginRequiredModal } from '@/components/main/LoginRequiredModal';
 
 export const metadata: Metadata = {
   title: '메인 피드',
@@ -13,17 +12,18 @@ type FeedPageProps = {
   searchParams: Promise<{ preview?: string | string[] }>;
 };
 
+// 메인 화면은 (main)/layout.tsx가 그린다. 여기서는 그 위에 뜨는 팝업만 맡는다.
 export default function FeedPage({ searchParams }: FeedPageProps) {
   return (
-    <Suspense fallback={<MainFeedFallback />}>
-      <FeedContent searchParams={searchParams} />
+    <Suspense>
+      <LoginModalPreview searchParams={searchParams} />
     </Suspense>
   );
 }
 
 // 로그인 안내 팝업 확인용 주소: /feed?preview=login-modal
-async function FeedContent({ searchParams }: FeedPageProps) {
+async function LoginModalPreview({ searchParams }: FeedPageProps) {
   const { preview } = await searchParams;
 
-  return <MainFeedSection isLoginModalOpen={preview === 'login-modal'} />;
+  return preview === 'login-modal' ? <LoginRequiredModal /> : null;
 }
