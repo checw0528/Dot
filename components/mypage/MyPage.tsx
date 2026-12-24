@@ -62,7 +62,7 @@ export function MyPage({ pages = FIRST_PAGES }: MyPageProps) {
             </Suspense>
             <Link
               href={ROUTES.schedule}
-              className="flex h-9 items-center justify-center gap-1 rounded-(--radius-sm) border border-(--border-default) text-(length:--fs-body-sub) leading-5 font-medium"
+              className="flex h-12 items-center justify-center gap-1.5 rounded-(--radius-sm) bg-(--bg-strong) text-(length:--fs-body-sub) leading-5 font-bold text-(--text-inverse)"
             >
               일정 화면 가기
               <ArrowRight className="size-4" />

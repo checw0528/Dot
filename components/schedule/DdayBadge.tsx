@@ -1,15 +1,13 @@
 import { clsx } from 'clsx';
 
+import { getDdayLabel } from './calendar';
+
 type DdayBadgeProps = {
   daysLeft: number;
   isCompleted?: boolean;
 };
 
 export function DdayBadge({ daysLeft, isCompleted = false }: DdayBadgeProps) {
-  let label = daysLeft > 0 ? `D-${daysLeft}` : `D+${-daysLeft}`;
-  if (daysLeft === 0) label = 'D-Day';
-  if (isCompleted) label = '완료';
-
   return (
     <span
       className={clsx(
@@ -27,7 +25,7 @@ export function DdayBadge({ daysLeft, isCompleted = false }: DdayBadgeProps) {
           'border-(--point-purple) bg-(--bg-sub) text-(--text-default)',
       )}
     >
-      {label}
+      {isCompleted ? '완료' : getDdayLabel(daysLeft)}
     </span>
   );
 }
