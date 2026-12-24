@@ -7,6 +7,7 @@ import { Palette, ShieldUser, UserCog, UserRound, X } from 'lucide-react';
 import { FieldError } from '@/components/auth/FieldError';
 
 import { AccountPanel } from './AccountPanel';
+import { updateProfile } from './actions';
 import { BasicInfoPanel } from './BasicInfoPanel';
 import { DecoratePanel } from './DecoratePanel';
 import { Modal } from './Modal';
@@ -35,7 +36,7 @@ const TABS = [
 const FORM_ID = 'profile-form';
 
 export function ProfileModal({ profile, activeTab, isPasswordChanged = false }: ProfileModalProps) {
-  const form = useProfileForm(profile);
+  const form = useProfileForm(profile, updateProfile);
 
   return (
     <Modal label="프로필 설정" closeHref={ROUTES.mypage} className="max-w-272.25 rounded-2xl">

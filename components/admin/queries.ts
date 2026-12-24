@@ -2,6 +2,7 @@ import 'server-only';
 
 import { connection } from 'next/server';
 
+import { getProfileById } from '@/components/mypage/queries';
 import { getSchedulesByUser } from '@/components/schedule/queries';
 
 import { toGrowthComparison } from './growth';
@@ -237,19 +238,10 @@ export async function searchAdmin(
   };
 }
 
-export async function getAdminUserName(userId: string) {
+export async function getUserProfile(userId: string) {
   await connection();
   const admin = await requireAdmin();
-  if (!admin) return null;
-
-  const { data, error } = await admin.supabase
-    .from('profiles')
-    .select('nickname')
-    .eq('id', userId)
-    .is('deleted_at', null)
-    .maybeSingle();
-  if (error) console.error('[getAdminUserName]', error);
-  return data?.nickname ?? null;
+  return admin && getProfileById(admin.supabase, userId);
 }
 
 export async function getUserSchedules(userId: string) {
