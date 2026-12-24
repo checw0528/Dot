@@ -24,11 +24,6 @@ export const suspensionSchema = z.object({
     .max(MAX_REASON_LENGTH, { error: `정지 사유는 ${MAX_REASON_LENGTH}자까지 입력할 수 있어요.` }),
 });
 
-export const commentContentSchema = z
-  .string()
-  .trim()
-  .min(1, { error: '댓글 내용을 입력해 주세요.' });
-
 export const toolSchema = z.object({
   name: z
     .string()

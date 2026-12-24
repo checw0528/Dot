@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react';
 
+import { runAction } from '@/components/auth/run-action';
+
 import { useAdminToast } from './AdminToastProvider';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -40,17 +42,12 @@ export function ConfirmActionButton({
   const handleConfirm = () => {
     setErrorMessage('');
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (result.ok) {
-          setIsOpen(false);
-          showToast(doneMessage);
-        } else {
-          setErrorMessage(result.message);
-        }
-      } catch (error) {
-        console.error('[ConfirmActionButton]', error);
-        setErrorMessage('처리하지 못했어요. 인터넷 연결을 확인해 주세요.');
+      const result = await runAction(action);
+      if (result.ok) {
+        setIsOpen(false);
+        showToast(doneMessage);
+      } else {
+        setErrorMessage(result.message);
       }
     });
   };

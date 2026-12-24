@@ -48,6 +48,11 @@ export function getDaysLeft(date: string, today: string) {
 
 // 서버는 UTC로 돌기 때문에 한국 시간 기준으로 오늘 날짜를 만든다 (YYYY-MM-DD)
 // TODO: lib/date.ts가 만들어지면 옮긴다
+export function getDdayLabel(daysLeft: number) {
+  if (daysLeft === 0) return 'D-Day';
+  return daysLeft > 0 ? `D-${daysLeft}` : `D+${-daysLeft}`;
+}
+
 export function getTodayInKorea() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
 }

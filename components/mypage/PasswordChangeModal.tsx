@@ -8,10 +8,12 @@ import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { runAction } from '@/components/auth/run-action';
+import { ROUTES } from '@/lib/routes';
 
 import { changePassword } from './actions';
 import { Modal } from './Modal';
-import { ROUTES } from './mypage-routes';
+import { ResetMailButton } from './ResetMailButton';
 import { passwordChangeSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
@@ -30,7 +32,7 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
   const router = useRouter();
 
   async function submitPassword(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await changePassword(prev, formData);
+    const nextResult = await runAction(() => changePassword(prev, formData));
     if (nextResult.ok) router.push(`${ACCOUNT_HREF}&changed=password`, { scroll: false });
     else setFieldErrors(nextResult.fieldErrors ?? {});
     return nextResult;
@@ -53,6 +55,7 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
     <Modal
       label="비밀번호 변경"
       closeHref={ACCOUNT_HREF}
+      isLocked={isPending}
       className="max-w-148 rounded-(--radius-md)"
     >
       <form
@@ -72,7 +75,13 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
               </p>
             </div>
           </div>
-          <Link href={ACCOUNT_HREF} scroll={false} aria-label="창 닫기" className="p-(--space-xs)">
+          <Link
+            href={ACCOUNT_HREF}
+            scroll={false}
+            aria-label="창 닫기"
+            aria-disabled={isPending}
+            className="p-(--space-xs) aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          >
             <X className="size-4 text-(--text-sub)" />
           </Link>
         </header>
@@ -97,11 +106,9 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           errorMessage={fieldErrors.newPasswordConfirm?.[0]}
         />
 
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 rounded-(--radius-sm) bg-(--bg-sub) px-(--space-xs) text-(length:--fs-caption) leading-4 font-medium">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 rounded-(--radius-sm) bg-(--bg-sub) p-(--space-xs) text-(length:--fs-caption) leading-4 font-medium">
           <p className="text-(--text-sub)">현재 비밀번호가 기억나지 않나요?</p>
-          <Link href={ROUTES.forgotPassword} className="text-(--point-purple-dark)">
-            이메일로 재설정 링크 받기
-          </Link>
+          <ResetMailButton email={email} />
         </div>
 
         <footer className="flex items-center justify-end gap-(--space-xs) border-t border-(--border-default) pt-(--space-xs) leading-5 font-bold">
@@ -111,7 +118,8 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           <Link
             href={ACCOUNT_HREF}
             scroll={false}
-            className="flex h-10.5 items-center rounded-(--radius-sm) border border-(--border-default) px-(--space-sm)"
+            aria-disabled={isPending}
+            className="flex h-10.5 items-center rounded-(--radius-sm) border border-(--border-default) px-(--space-sm) aria-disabled:pointer-events-none aria-disabled:opacity-60"
           >
             취소
           </Link>

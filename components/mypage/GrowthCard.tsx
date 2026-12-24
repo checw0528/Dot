@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
+import { ROUTES } from '@/lib/routes';
+
 import { MonthlyPostCount } from './MonthlyPostCount';
-import { ROUTES } from './mypage-routes';
 
 export function GrowthCard() {
   return (

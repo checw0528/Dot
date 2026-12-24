@@ -3,8 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { Toast } from '@/components/common/Toast';
-
-import { ROUTES } from './auth-routes';
+import { ROUTES } from '@/lib/routes';
 
 export function WithdrawnToast() {
   const router = useRouter();

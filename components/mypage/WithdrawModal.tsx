@@ -6,9 +6,9 @@ import { Check, TriangleAlert, X } from 'lucide-react';
 import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
+import { ROUTES } from '@/lib/routes';
 
 import { Modal } from './Modal';
-import { ROUTES } from './mypage-routes';
 
 import type { SubmitEvent } from 'react';
 
@@ -26,23 +26,19 @@ const responseSchema = z.object({
 type WithdrawError = { password?: string; form?: string };
 
 export function WithdrawModal() {
+  const [password, setPassword] = useState('');
   const [isAgreed, setIsAgreed] = useState(false);
   const [error, setError] = useState<WithdrawError>({});
   const [isPending, startWithdrawing] = useTransition();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const password = new FormData(event.currentTarget).get('password');
-    if (!password) {
-      setError({ password: '비밀번호를 입력해 주세요.' });
-      return;
-    }
-
     startWithdrawing(async () => {
-      const nextError = await requestWithdraw(String(password));
+      const nextError = await requestWithdraw(password);
       setError(nextError ?? {});
       // 로그인 정보는 API가 이미 지웠다. 화면에 남은 내 정보까지 없애려고 페이지를 새로 연다
-      if (!nextError) window.location.assign(ROUTES.withdrawn);
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 새로 연다
+      if (!nextError) window.location.assign(`${ROUTES.login}?withdrawn=true`);
     });
   };
 
@@ -96,7 +92,11 @@ export function WithdrawModal() {
               name="password"
               autoComplete="current-password"
               placeholder="비밀번호를 입력해 주세요"
-              onChange={() => setError({})}
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError({});
+              }}
               aria-invalid={error.password ? true : undefined}
               aria-describedby={error.password ? 'withdraw-password-error' : undefined}
               className="input aria-invalid:bg-(--point-error-bg)!"
@@ -137,7 +137,7 @@ export function WithdrawModal() {
           </Link>
           <button
             type="submit"
-            disabled={!isAgreed || isPending}
+            disabled={!password || !isAgreed || isPending}
             className="h-9.5 cursor-pointer rounded-lg bg-(--point-error) px-(--space-md) text-(--text-inverse) disabled:cursor-not-allowed disabled:bg-(--bg-sub) disabled:text-(--text-sub)"
           >
             {isPending ? '탈퇴하는 중이에요' : '회원 탈퇴'}

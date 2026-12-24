@@ -6,6 +6,7 @@ import { Gavel, Info, X } from 'lucide-react';
 import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
+import { runAction } from '@/components/auth/run-action';
 import { Modal } from '@/components/mypage/Modal';
 
 import { MAX_REASON_LENGTH, suspensionSchema } from './schemas';
@@ -30,7 +31,7 @@ export function SuspendModal({ user, today, onDone, onClose }: SuspendModalProps
   const [result, submitAction, isPending] = useActionState(submitSuspension, null);
 
   async function submitSuspension(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await suspendUser(prev, formData);
+    const nextResult = await runAction(() => suspendUser(prev, formData));
     if (nextResult.ok) onDone();
     else setReasonError(nextResult.fieldErrors?.reason?.[0] ?? '');
     return nextResult;

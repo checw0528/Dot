@@ -4,8 +4,8 @@ import { ArrowLeft } from 'lucide-react';
 import { ResetOnHide } from '@/components/mypage/ResetOnHide';
 import { getTodayInKorea } from '@/components/schedule/calendar';
 import { ScheduleCalendar } from '@/components/schedule/ScheduleCalendar';
+import { ROUTES } from '@/lib/routes';
 
-import { ROUTES } from './admin-routes';
 import { AdminLoadError } from './AdminLoadError';
 import { BeforeAfterSection } from './BeforeAfterSection';
 import { toDotDate } from './growth';

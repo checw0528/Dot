@@ -4,13 +4,13 @@ import { connection } from 'next/server';
 
 import { getProfileById } from '@/components/mypage/queries';
 import { getSchedulesByUser } from '@/components/schedule/queries';
+import { formatDate } from '@/lib/date';
 
 import { toGrowthComparison } from './growth';
 import { toAdminPost, toAuthorName, toUserRole } from './mappers';
-import { formatKoreanDate } from './format';
 import { requireAdmin } from './require-admin';
 import { searchResponseSchema } from './schemas';
-import { toSuspensionDuration } from './suspension';
+import { isAccountSuspended, toSuspensionDuration } from './suspension';
 
 import type {
   AdminComment,
@@ -93,9 +93,7 @@ export async function getAdminUsers(page: number): Promise<PagedList<AdminUser> 
 
   const items = data.map((profile) => {
     const account = profile.account_private;
-    const isSuspended =
-      account?.is_permanently_suspended === true ||
-      (account?.suspended_until != null && Date.parse(account.suspended_until) > Date.now());
+    const isSuspended = isAccountSuspended(account);
     let status: UserStatus = isSuspended ? 'suspended' : 'active';
     if (profile.deleted_at) status = 'withdrawn';
 
@@ -105,9 +103,11 @@ export async function getAdminUsers(page: number): Promise<PagedList<AdminUser> 
       email: account?.email ?? (status === 'withdrawn' ? '개인정보 삭제됨' : '-'),
       role: toUserRole(profile.role),
       status,
-      suspendedDuration: isSuspended ? toSuspensionDuration(account.suspended_duration) : null,
+      suspendedDuration: isSuspended
+        ? toSuspensionDuration(account?.suspended_duration ?? null)
+        : null,
       isMe: profile.id === admin.user.id,
-      joinedAt: formatKoreanDate(profile.created_at),
+      joinedAt: formatDate(profile.created_at),
     };
   });
   return { items, totalCount: count ?? items.length };
@@ -121,7 +121,7 @@ export async function getAdminPosts(page: number): Promise<PagedList<AdminPost> 
   const { data, error, count } = await admin.supabase
     .from('posts')
     .select(
-      'id, title, status, visibility, created_at, profiles!posts_author_id_fkey(nickname), categories(name), work_types(name)',
+      'id, title, status, visibility, created_at, profiles!posts_author_id_fkey(nickname, account_private!account_private_user_id_fkey(suspended_until, is_permanently_suspended)), categories(name), work_types(name)',
       { count: 'exact' },
     )
     .order('created_at', { ascending: false })
@@ -140,7 +140,7 @@ export async function getAdminPosts(page: number): Promise<PagedList<AdminPost> 
     toAdminPost(
       post,
       [post.categories?.name, post.work_types?.name],
-      toAuthorName(post.profiles?.nickname),
+      toAuthorName(post.profiles?.nickname, isAccountSuspended(post.profiles?.account_private)),
     ),
   );
   return { items, totalCount: count ?? items.length };
@@ -154,7 +154,7 @@ export async function getAdminComments(page: number): Promise<PagedList<AdminCom
   const { data, error, count } = await admin.supabase
     .from('comments')
     .select(
-      'id, content, parent_id, is_edited, created_at, profiles!comments_author_id_fkey(nickname), posts!comments_post_id_fkey(title)',
+      'id, content, parent_id, is_edited, created_at, profiles!comments_author_id_fkey(nickname), posts!comments_post_id_fkey(id, title)',
       { count: 'exact' },
     )
     .eq('is_deleted', false)
@@ -179,10 +179,36 @@ export async function getAdminComments(page: number): Promise<PagedList<AdminCom
     kind: comment.parent_id === null ? ('댓글' as const) : ('답글' as const),
     isEdited: comment.is_edited,
     authorName: toAuthorName(comment.profiles?.nickname),
+    postId: comment.posts?.id ?? null,
     postTitle: comment.posts?.title || '제목 없음',
-    createdAt: formatKoreanDate(comment.created_at),
+    createdAt: formatDate(comment.created_at),
   }));
   return { items, totalCount: count ?? items.length };
+}
+
+// 댓글 관리 목록에서 이 댓글이 있는 페이지. 앞에 있는 댓글을 세므로 getAdminComments와 정렬이 같아야 한다
+export async function getCommentPage(commentId: number) {
+  await connection();
+  const admin = await requireAdmin();
+  if (!admin) return 1;
+
+  const comment = await admin.supabase
+    .from('comments')
+    .select('created_at')
+    .eq('id', commentId)
+    .eq('is_deleted', false)
+    .maybeSingle();
+  if (comment.error) console.error('[getCommentPage]', comment.error);
+  if (!comment.data) return 1;
+
+  const { created_at: createdAt } = comment.data;
+  const { count, error } = await admin.supabase
+    .from('comments')
+    .select('id', { count: 'exact', head: true })
+    .eq('is_deleted', false)
+    .or(`created_at.gt."${createdAt}",and(created_at.eq."${createdAt}",id.lt.${commentId})`);
+  if (error) console.error('[getCommentPage]', error);
+  return Math.floor((count ?? 0) / ADMIN_PAGE_SIZE) + 1;
 }
 
 export async function searchAdmin(
@@ -212,12 +238,12 @@ export async function searchAdmin(
     users: users.map((user) => ({
       id: user.id,
       name: toAuthorName(user.nickname),
-      email: user.email ?? '-',
+      email: user.email ?? (user.status === 'withdrawn' ? '개인정보 삭제됨' : '-'),
       role: toUserRole(user.role),
       status: user.status,
       suspendedDuration: toSuspensionDuration(user.suspended_duration),
       isMe: user.id === admin.user.id,
-      joinedAt: formatKoreanDate(user.created_at),
+      joinedAt: formatDate(user.created_at),
       postCount: user.post_count,
     })),
     posts: posts.map((post) =>
@@ -233,8 +259,9 @@ export async function searchAdmin(
       kind: comment.parent_id === null ? '댓글' : '답글',
       isEdited: comment.is_edited,
       authorName: toAuthorName(comment.author_nickname),
+      postId: null,
       postTitle: comment.post_title || '제목 없음',
-      createdAt: formatKoreanDate(comment.created_at),
+      createdAt: formatDate(comment.created_at),
     })),
   };
 }
@@ -280,7 +307,7 @@ export async function getUserGrowth(userId: string): Promise<UserGrowthData | nu
     .map((post) => ({
       id: post.id,
       title: post.title || '제목 없음',
-      date: formatKoreanDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
+      date: formatDate(post.published_at ?? post.created_at).replaceAll('.', '-'),
       workType: post.work_types?.name ?? '기타',
       isPublic: post.visibility === 'public',
       description: (post.content_text ?? '').trim().slice(0, TIMELINE_TEXT_LENGTH),

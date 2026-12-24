@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { commentSchema } from '@/components/comment/schemas';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 import { requireAdmin } from './require-admin';
-import { commentContentSchema, idSchema, visibilitySchema } from './schemas';
+import { idSchema, visibilitySchema } from './schemas';
 
 import type { ActionResult } from '@/components/auth/types';
 
@@ -71,8 +72,9 @@ export async function updateComment(commentId: number, content: string): Promise
   if (!admin) return ADMIN_ONLY;
 
   const id = idSchema.safeParse(commentId);
-  const parsed = commentContentSchema.safeParse(content);
-  if (!id.success || !parsed.success) return INVALID_INPUT;
+  const parsed = commentSchema.safeParse(content);
+  if (!id.success) return INVALID_INPUT;
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
   const { data, error } = await admin.supabase
     .from('comments')

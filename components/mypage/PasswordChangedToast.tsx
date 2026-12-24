@@ -3,8 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { Toast } from '@/components/common/Toast';
-
-import { ROUTES } from './mypage-routes';
+import { ROUTES } from '@/lib/routes';
 
 export function PasswordChangedToast() {
   const router = useRouter();

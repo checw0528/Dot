@@ -5,7 +5,13 @@ import { searchAdmin } from '@/components/admin/queries';
 import { toPage, toSearchType } from '@/components/admin/search-params';
 import { getTodayInKorea } from '@/components/schedule/calendar';
 
+import type { Metadata } from 'next';
 import type { SearchResult } from '@/components/admin/types';
+
+export const metadata: Metadata = {
+  title: '관리자 통합 검색',
+  description: '회원, 게시글, 댓글을 한 번에 검색해요.',
+};
 
 type AdminSearchPageProps = {
   searchParams: Promise<{ q?: string; type?: string; page?: string }>;

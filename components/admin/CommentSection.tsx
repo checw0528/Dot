@@ -1,5 +1,7 @@
 import { clsx } from 'clsx';
 
+import { ROUTES } from '@/lib/routes';
+
 import { AdminLoadError } from './AdminLoadError';
 import { AdminPagination } from './AdminPagination';
 import { AdminSection } from './AdminSection';
@@ -7,11 +9,13 @@ import { AdminTable } from './AdminTable';
 import { DeleteCommentButton } from './DeleteCommentButton';
 import { EditCommentButton } from './EditCommentButton';
 import { ADMIN_PAGE_SIZE } from './queries';
+import { ResultLink } from './ResultLink';
 
 import type { AdminComment, PagedList } from './types';
 
 type CommentSectionProps = {
   comments: PagedList<AdminComment> | null;
+  selectedId: number | null; // 검색 결과에서 골라 온 댓글
   page: number;
   getHref: (page: number) => string;
 };
@@ -25,7 +29,7 @@ const COLUMNS = [
   { label: '관리', className: 'text-right' },
 ];
 
-export function CommentSection({ comments, page, getHref }: CommentSectionProps) {
+export function CommentSection({ comments, selectedId, page, getHref }: CommentSectionProps) {
   return (
     <AdminSection
       id="comments"
@@ -37,7 +41,12 @@ export function CommentSection({ comments, page, getHref }: CommentSectionProps)
         <>
           <AdminTable label="댓글 목록" columns={COLUMNS} isInset>
             {comments.items.map((comment) => (
-              <tr key={comment.id}>
+              <tr
+                key={comment.id}
+                id={`comment-${comment.id}`}
+                aria-current={comment.id === selectedId || undefined}
+                className="aria-[current=true]:bg-(--bg-sub)"
+              >
                 <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
                   {comment.content}
                   {comment.isEdited && ' (수정됨)'}
@@ -53,7 +62,13 @@ export function CommentSection({ comments, page, getHref }: CommentSectionProps)
                   </span>
                 </td>
                 <td className="text-(length:--fs-body-sub) font-normal">{comment.authorName}</td>
-                <td>{comment.postTitle}</td>
+                <td>
+                  {comment.postId ? (
+                    <ResultLink href={ROUTES.post(comment.postId)}>{comment.postTitle}</ResultLink>
+                  ) : (
+                    comment.postTitle
+                  )}
+                </td>
                 <td>{comment.createdAt}</td>
                 <td>
                   <div className="flex justify-end gap-3 whitespace-nowrap">

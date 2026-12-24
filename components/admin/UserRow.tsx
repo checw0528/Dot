@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { clsx } from 'clsx';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
+
 import { ReleaseButton } from './ReleaseButton';
 import { RoleSelect } from './RoleSelect';
 import { SuspendButton } from './SuspendButton';

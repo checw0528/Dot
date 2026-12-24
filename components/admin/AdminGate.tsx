@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 
-import { AdminForbidden } from './AdminForbidden';
+import { Forbidden } from '@/components/common/Forbidden';
+
 import { AdminToastProvider } from './AdminToastProvider';
 import { requireAdmin } from './require-admin';
 
@@ -23,7 +24,7 @@ export function AdminGate({ children }: AdminGateProps) {
 async function AdminOnly({ children }: AdminGateProps) {
   await connection();
   const admin = await requireAdmin();
-  if (!admin) return <AdminForbidden />;
+  if (!admin) return <Forbidden />;
 
   return <AdminToastProvider>{children}</AdminToastProvider>;
 }

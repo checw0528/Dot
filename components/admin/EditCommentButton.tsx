@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react';
 
 import { FieldError } from '@/components/auth/FieldError';
+import { runAction } from '@/components/auth/run-action';
+import { getCommentError } from '@/components/comment/schemas';
 import { Modal } from '@/components/mypage/Modal';
 
 import { useAdminToast } from './AdminToastProvider';
@@ -25,14 +27,13 @@ export function EditCommentButton({ comment, className }: EditCommentButtonProps
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const content = String(new FormData(event.currentTarget).get('content') ?? '').trim();
-    if (!content) {
-      setErrorMessage('댓글 내용을 입력해 주세요.');
-      return;
-    }
+    const content = String(new FormData(event.currentTarget).get('content') ?? '');
+    const contentError = getCommentError(content);
+    setErrorMessage(contentError ?? '');
+    if (contentError) return;
 
     startTransition(async () => {
-      const result = await updateComment(comment.id, content);
+      const result = await runAction(() => updateComment(comment.id, content));
       if (result.ok) {
         setIsOpen(false);
         showToast(`${comment.kind}을 수정했어요.`);

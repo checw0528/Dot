@@ -4,20 +4,26 @@ import { startTransition, useActionState, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { z } from 'zod';
 
+import { ROUTES } from '@/lib/routes';
+
 import { sendPasswordResetEmail } from './actions';
 import { AuthLayout } from './AuthLayout';
-import { ROUTES } from './auth-routes';
 import { FieldError } from './FieldError';
+import { runAction } from './run-action';
 import { forgotPasswordSchema } from './schemas';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
-import type { ForgotPasswordFieldErrors } from './types';
+import type { ActionResult, ForgotPasswordFieldErrors } from './types';
 
 const FORM_ID = 'forgot-password-form';
 
 export function ForgotPasswordForm() {
-  const [result, submitAction, isPending] = useActionState(sendPasswordResetEmail, null);
+  const [result, submitAction, isPending] = useActionState(submitEmail, null);
   const [fieldErrors, setFieldErrors] = useState<ForgotPasswordFieldErrors>({});
+
+  async function submitEmail(prev: ActionResult | null, formData: FormData) {
+    return runAction(() => sendPasswordResetEmail(prev, formData));
+  }
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
