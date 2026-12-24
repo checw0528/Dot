@@ -76,7 +76,7 @@ export async function UserGrowth({ profile }: UserGrowthProps) {
       )}
 
       {schedules ? (
-        <div className="grid gap-(--space-lg) xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-(--space-lg) xl:grid-cols-2">
           <ScheduleCalendar schedules={schedules} today={today} {...scheduleActions} />
           <UserSchedules schedules={schedules} today={today} {...scheduleActions} />
         </div>

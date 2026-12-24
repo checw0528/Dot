@@ -15,6 +15,8 @@ type DeleteScheduleDialogProps = {
   onClose: () => void;
 };
 
+const MAX_SHOWN_LENGTH = 20;
+
 export function DeleteScheduleDialog({
   schedule,
   deleteAction,
@@ -36,11 +38,16 @@ export function DeleteScheduleDialog({
   return (
     <ConfirmDialog
       title="일정을 삭제할까요?"
-      description={`'${schedule.title}' 일정이 삭제되고 되돌릴 수 없어요.`}
+      description={`'${getShortTitle(schedule.title)}' 일정이 삭제되고 되돌릴 수 없어요.`}
       confirmLabel="삭제하기"
       isPending={isDeleting}
       onConfirm={handleDelete}
       onClose={onClose}
     />
   );
+}
+
+// 띄어쓰기 없는 긴 제목이 확인 창 밖으로 나가지 않게 앞부분만 보여준다
+function getShortTitle(title: string) {
+  return title.length > MAX_SHOWN_LENGTH ? `${title.slice(0, MAX_SHOWN_LENGTH)}…` : title;
 }

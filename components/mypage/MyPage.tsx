@@ -55,8 +55,11 @@ export function MyPage({ pages = FIRST_PAGES }: MyPageProps) {
         </div>
 
         <StickyColumn className="max-xl:contents">
-          <div className="flex min-h-124 flex-col gap-(--space-md) pl-px max-xl:order-2 max-xl:min-h-0 max-xl:pl-0">
-            <GrowthCard />
+          <div className="flex min-h-124 flex-col gap-(--space-md) pl-px max-xl:order-2 max-xl:min-h-0 max-xl:pt-(--space-sm) max-xl:pl-0">
+            {/* 한 줄로 쌓일 때는 달력 바로 아래에 다가오는 일정이 오도록 성장 기록을 뒤로 보낸다 */}
+            <div className="max-xl:order-last">
+              <GrowthCard />
+            </div>
             <Suspense>
               <MyUpcomingSchedules />
             </Suspense>
