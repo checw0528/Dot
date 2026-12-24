@@ -55,6 +55,7 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
     <Modal
       label="비밀번호 변경"
       closeHref={ACCOUNT_HREF}
+      isLocked={isPending}
       className="max-w-148 rounded-(--radius-md)"
     >
       <form
@@ -74,7 +75,13 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
               </p>
             </div>
           </div>
-          <Link href={ACCOUNT_HREF} scroll={false} aria-label="창 닫기" className="p-(--space-xs)">
+          <Link
+            href={ACCOUNT_HREF}
+            scroll={false}
+            aria-label="창 닫기"
+            aria-disabled={isPending}
+            className="p-(--space-xs) aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          >
             <X className="size-4 text-(--text-sub)" />
           </Link>
         </header>
@@ -111,7 +118,8 @@ export function PasswordChangeModal({ email }: PasswordChangeModalProps) {
           <Link
             href={ACCOUNT_HREF}
             scroll={false}
-            className="flex h-10.5 items-center rounded-(--radius-sm) border border-(--border-default) px-(--space-sm)"
+            aria-disabled={isPending}
+            className="flex h-10.5 items-center rounded-(--radius-sm) border border-(--border-default) px-(--space-sm) aria-disabled:pointer-events-none aria-disabled:opacity-60"
           >
             취소
           </Link>

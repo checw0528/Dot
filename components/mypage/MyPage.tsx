@@ -1,4 +1,6 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 
 import { MyScheduleCalendar } from '@/components/schedule/MyScheduleCalendar';
 import { MyUpcomingSchedules } from '@/components/schedule/MyUpcomingSchedules';
@@ -58,6 +60,13 @@ export function MyPage({ pages = FIRST_PAGES }: MyPageProps) {
             <Suspense>
               <MyUpcomingSchedules />
             </Suspense>
+            <Link
+              href={ROUTES.schedule}
+              className="flex h-9 items-center justify-center gap-1 rounded-(--radius-sm) border border-(--border-default) text-(length:--fs-body-sub) leading-5 font-medium"
+            >
+              일정 화면 가기
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
           <div className="mt-(--section-gap) max-xl:order-4 max-xl:mt-0">
             <Suspense fallback={<div className="min-h-124" />}>
