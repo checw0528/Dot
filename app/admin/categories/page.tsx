@@ -1,8 +1,10 @@
 import { AdminGate } from '@/components/admin/AdminGate';
+import { AdminListPage } from '@/components/admin/AdminListPage';
 import { AdminLoadError } from '@/components/admin/AdminLoadError';
 import { getCategorySettings } from '@/components/admin/category-queries';
 import { CategoryManager } from '@/components/admin/CategoryManager';
 import { ResetOnHide } from '@/components/mypage/ResetOnHide';
+import { ROUTES } from '@/lib/routes';
 
 import type { Metadata } from 'next';
 
@@ -21,7 +23,13 @@ export default function AdminCategoriesPage() {
 
 async function CategorySettings() {
   const settings = await getCategorySettings();
-  if (!settings) return <AdminLoadError label="카테고리와 도구" />;
+  if (!settings) {
+    return (
+      <AdminListPage currentHref={ROUTES.adminCategories}>
+        <AdminLoadError label="카테고리와 도구 목록" />
+      </AdminListPage>
+    );
+  }
 
   return (
     <ResetOnHide>

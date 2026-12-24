@@ -33,8 +33,8 @@ export function AdminSearch({ query, type, page, result, today }: AdminSearchPro
     <main className="mx-auto flex w-full max-w-298.5 flex-col gap-5 px-(--page-padding-x) pt-(--space-md) pb-(--space-xl)">
       <header className="flex flex-wrap items-end justify-between gap-(--space-xs) border-b border-(--border-default) pb-(--space-sm)">
         <div className="flex flex-col gap-1">
-          <h1 className="text-(length:--fs-h2) leading-9 font-medium">
-            &quot;{query}&quot; 통합 검색 결과
+          <h1 className="text-(length:--fs-h2) leading-9 font-medium wrap-anywhere">
+            {query ? `"${query}" 통합 검색 결과` : '검색어를 입력해 주세요'}
           </h1>
           <p className="text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
             회원 {counts.users}건 · 게시글 {counts.posts}건 · 댓글 {counts.comments}건 등 총{' '}

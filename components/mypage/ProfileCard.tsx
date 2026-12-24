@@ -14,7 +14,7 @@ type ProfileCardProps = {
 };
 
 const SMALL_BUTTON_CLASS =
-  'flex h-9.5 cursor-pointer items-center justify-center rounded-(--radius-sm) border border-(--border-default) text-(length:--fs-body-sub) font-medium';
+  'flex gap-1 h-9.5 cursor-pointer items-center justify-center rounded-(--radius-sm) border border-(--border-default) text-(length:--fs-body-sub) font-medium';
 
 export function ProfileCard({ profile }: ProfileCardProps) {
   const grade = profile.gradeStatus.replace(' 재학', ''); // '4학년 재학' → '4학년'
@@ -49,21 +49,21 @@ export function ProfileCard({ profile }: ProfileCardProps) {
           <p className="flex items-end gap-(--space-xs)">
             <span className="text-(length:--fs-h3) leading-7 font-bold">{profile.nickname}</span>
           </p>
-          <p className="min-h-11 text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
+          <p className="min-h-11 wrap-anywhere text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
             {profile.bio || '프로필 설정에서 한줄 소개를 적어 보세요.'}
           </p>
         </div>
 
         <dl className="mt-(--space-sm) grid grid-cols-2 gap-(--space-sm) border-t border-(--border-default) pt-(--space-xs)">
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <dt className="text-(length:--fs-caption) leading-4 font-medium">전공, 학년</dt>
-            <dd className="text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
+            <dd className="wrap-anywhere text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
               {[profile.major, grade].filter(Boolean).join(', ') || '-'}
             </dd>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <dt className="text-(length:--fs-caption) leading-4 font-medium">희망직무</dt>
-            <dd className="text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
+            <dd className="wrap-anywhere text-(length:--fs-body-sub) leading-5.5 text-(--text-sub)">
               {profile.job || '-'}
             </dd>
           </div>

@@ -100,7 +100,7 @@ export function BeforeAfterSection({ userId, comparisons, today }: BeforeAfterSe
           {comparison && !isEditing && (
             <ConfirmActionButton
               text={{
-                title: `${comparison.name}을 삭제할까요?`,
+                title: `'${comparison.name}' 비교를 삭제할까요?`,
                 body: '삭제한 비교는 되돌릴 수 없어요. 게시글은 지워지지 않아요.',
                 confirmLabel: '삭제',
               }}

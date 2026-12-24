@@ -9,7 +9,7 @@ export async function MySchedule() {
   if (!result) return <ScheduleLoadError className="min-h-124" />;
 
   return (
-    <div className="grid gap-(--space-md) xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 gap-(--space-md) xl:grid-cols-[minmax(0,1fr)_340px]">
       <ScheduleBoard schedules={result.schedules} today={result.today} />
       {/* 일정이 많아도 달력보다 길어지지 않게, 넓은 화면에서는 목록만 스크롤한다 */}
       <div className="xl:relative">
