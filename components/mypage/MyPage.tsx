@@ -2,11 +2,11 @@ import { Suspense } from 'react';
 
 import { MyScheduleCalendar } from '@/components/schedule/MyScheduleCalendar';
 import { MyUpcomingSchedules } from '@/components/schedule/MyUpcomingSchedules';
+import { ROUTES } from '@/lib/routes';
 
 import { GrowthCard } from './GrowthCard';
 import { MyCommentList } from './MyCommentList';
 import { MyLikedPosts } from './MyLikedPosts';
-import { ROUTES } from './mypage-routes';
 import { MyProfileCard } from './MyProfileCard';
 import { StickyColumn } from './StickyColumn';
 

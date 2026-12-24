@@ -1,11 +1,13 @@
 import { startTransition, useActionState, useState } from 'react';
 import { z } from 'zod';
 
+import { runAction } from '@/components/auth/run-action';
+
 import { removeProfileImage, uploadProfileImage } from './profile-image-storage';
 import { profileSchema } from './schemas';
 import { useProfileImage } from './useProfileImage';
 
-import type { SubmitEvent } from 'react';
+import type { FormEvent, SubmitEvent } from 'react';
 import type { ActionResult } from '@/components/auth/types';
 import type { BannerIconId } from './schemas';
 import type { ProfileFieldErrors, ProfileInfo } from './types';
@@ -19,14 +21,16 @@ export function useProfileForm(
   onSaved?: () => void,
 ) {
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
+  const [isTextEdited, setIsTextEdited] = useState(false);
   const [pickedIcon, setPickedIcon] = useState<BannerIconId | null>(null);
   const avatar = useProfileImage(profile.avatarUrl);
   const banner = useProfileImage(profile.bannerUrl);
   const [result, submitAction, isPending] = useActionState(saveProfile, null);
 
   const bannerIcon = pickedIcon ?? profile.bannerIcon;
-  // 저장하지 않은 사진이나 아이콘이 있는지
-  const hasImageChange =
+  // 저장하지 않은 내용이 있는지
+  const isDirty =
+    isTextEdited ||
     [avatar, banner].some(({ file, isReset }) => file !== null || isReset) ||
     bannerIcon !== profile.bannerIcon;
   const hasFieldError = Object.values(fieldErrors).some(Boolean);
@@ -55,7 +59,7 @@ export function useProfileForm(
       formData.set(`${kind}Path`, path);
     }
 
-    const nextResult = await saveAction(formData);
+    const nextResult = await runAction(() => saveAction(formData));
     if (nextResult.ok) {
       onSaved?.();
     } else {
@@ -78,6 +82,12 @@ export function useProfileForm(
     setFieldErrors((prev) => ({ ...prev, [name]: messages }));
   };
 
+  // 사진은 고른 파일이 조건에 맞을 때만 바뀌므로 글자 칸만 확인한다
+  const handleTextEdit = (event: FormEvent) => {
+    const isFile = event.target instanceof HTMLInputElement && event.target.type === 'file';
+    if (!isFile) setIsTextEdited(true);
+  };
+
   let saveError: string | undefined;
   if (hasFieldError) saveError = '기본 정보의 입력값을 확인해 주세요.';
   else if (!isPending && result?.ok === false && !result.fieldErrors) saveError = result.message;
@@ -87,11 +97,12 @@ export function useProfileForm(
     banner,
     bannerIcon,
     fieldErrors,
-    hasImageChange,
+    isDirty,
     isPending,
     saveError,
     handleSubmit,
     handleFieldErrorChange,
+    handleTextEdit,
     handleIconSelect: setPickedIcon,
   };
 }

@@ -6,9 +6,9 @@ import { z } from 'zod';
 
 import { getAuthErrorMessage } from '@/components/auth/auth-errors';
 import { getCurrentUser } from '@/components/auth/get-current-user';
+import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
 
-import { ROUTES } from './mypage-routes';
 import { writeProfile } from './profile-mutations';
 import { passwordChangeSchema } from './schemas';
 

@@ -4,13 +4,14 @@ import { startTransition, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { z } from 'zod';
 
+import { ROUTES } from '@/lib/routes';
+
 import { signup } from './actions';
 import { AuthLayout } from './AuthLayout';
-import { ROUTES } from './auth-routes';
 import { FieldError } from './FieldError';
 import { NicknameField } from './NicknameField';
 import { PasswordField } from './PasswordField';
-import { runFormAction } from './run-form-action';
+import { runAction } from './run-action';
 import { signupSchema } from './schemas';
 import { SignupMailNotice } from './SignupMailNotice';
 import { TermsAgreement } from './TermsAgreement';
@@ -23,7 +24,7 @@ export function SignupForm() {
   const [result, submitAction, isPending] = useActionState(submitSignup, null);
 
   async function submitSignup(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await runFormAction(signup, prev, formData);
+    const nextResult = await runAction(() => signup(prev, formData));
     if (!nextResult.ok) setFieldErrors(nextResult.fieldErrors ?? {});
     return nextResult;
   }

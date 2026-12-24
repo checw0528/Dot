@@ -1,4 +1,4 @@
-import { formatKoreanDate } from './format';
+import { formatDate } from '@/lib/date';
 
 import type { PostStatus, UserRole } from './types';
 
@@ -33,6 +33,6 @@ export function toAdminPost(
     authorName: author,
     category: names.filter(Boolean).join(' · ') || '-',
     status: toPostStatus(post.status, post.visibility),
-    createdAt: formatKoreanDate(post.created_at),
+    createdAt: formatDate(post.created_at),
   };
 }

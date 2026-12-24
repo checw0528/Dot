@@ -3,9 +3,10 @@
 import { useState, useTransition } from 'react';
 import { clsx } from 'clsx';
 
+import { runAction } from '@/components/auth/run-action';
+
 import { useAdminToast } from './AdminToastProvider';
 import { ConfirmModal } from './ConfirmModal';
-import { runAction } from './run-action';
 import { changeUserRole } from './user-actions';
 
 import type { ChangeEvent } from 'react';
