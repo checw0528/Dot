@@ -31,7 +31,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
       </Link>
       <ul className="grid w-full grid-cols-2 gap-(--space-sm) md:grid-cols-5">
         {otherCategories.map((category) => (
-          <li key={category.slug} className="h-24">
+          <li key={category.slug} className="h-44">
             <CategoryCard category={category} onSelect={setSelectedSlug} />
           </li>
         ))}
