@@ -42,7 +42,7 @@ export const getMyProfile = cache(async (): Promise<Profile> => {
   return { ...profile, email: user.email ?? '' };
 });
 
-// 본인 화면과 관리자 화면이 같이 쓴다. 탈퇴했거나 불러오지 못하면 null
+// 본인 화면과 관리자 화면이 같이 쓴다. 없거나 탈퇴한 회원이면 null, 불러오지 못하면 오류 화면으로 보낸다
 export async function getProfileById(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -55,7 +55,7 @@ export async function getProfileById(
     .eq('id', userId)
     .is('deleted_at', null)
     .maybeSingle();
-  if (error) console.error('[getProfileById]', error);
+  if (error) throw new Error('프로필을 불러오지 못했습니다.', { cause: error });
   if (!data) return null;
 
   return {

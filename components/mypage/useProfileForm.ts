@@ -25,6 +25,10 @@ export function useProfileForm(
   const [result, submitAction, isPending] = useActionState(saveProfile, null);
 
   const bannerIcon = pickedIcon ?? profile.bannerIcon;
+  // 저장하지 않은 사진이나 아이콘이 있는지
+  const hasImageChange =
+    [avatar, banner].some(({ file, isReset }) => file !== null || isReset) ||
+    bannerIcon !== profile.bannerIcon;
   const hasFieldError = Object.values(fieldErrors).some(Boolean);
 
   // 사진을 먼저 올리고, 올린 경로를 다른 정보와 함께 저장한다
@@ -83,6 +87,7 @@ export function useProfileForm(
     banner,
     bannerIcon,
     fieldErrors,
+    hasImageChange,
     isPending,
     saveError,
     handleSubmit,
