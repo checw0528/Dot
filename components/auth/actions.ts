@@ -9,7 +9,6 @@ import { createClient } from '@/lib/supabase/server';
 
 import { getAuthErrorMessage } from './auth-errors';
 import { ROUTES } from './auth-routes';
-import { getCurrentUser } from './get-current-user';
 import { getResetSession } from './reset-session';
 import {
   forgotPasswordSchema,
@@ -84,7 +83,7 @@ export async function signup(
   redirect(ROUTES.afterLogin);
 }
 
-export async function checkNickname(nickname: string): Promise<ActionResult> {
+export async function checkNickname(nickname: string, userId?: string): Promise<ActionResult> {
   const parsed = nicknameSchema.safeParse(nickname);
   if (!parsed.success) {
     return {
@@ -95,10 +94,9 @@ export async function checkNickname(nickname: string): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
-  const user = await getCurrentUser(supabase);
   const { data: isAvailable, error } = await supabase.rpc('check_nickname_available', {
     p_nickname: parsed.data,
-    p_exclude_user_id: user?.id, // 프로필 수정에서는 지금 내 닉네임을 그대로 써도 된다
+    p_exclude_user_id: z.uuid().safeParse(userId).data, // 프로필 수정에서는 지금 닉네임을 그대로 써도 된다
   });
   if (error) {
     console.error('[checkNickname]', error);

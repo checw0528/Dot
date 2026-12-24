@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+import { writeProfile } from '@/components/mypage/profile-mutations';
+
 import { requireAdmin } from './require-admin';
 import { roleSchema, suspensionSchema, userIdSchema } from './schemas';
 
@@ -85,4 +87,16 @@ export async function changeUserRole(userId: string, role: UserRole): Promise<Ac
 
   revalidatePath('/admin', 'layout');
   return { ok: true };
+}
+
+export async function saveUserProfile(userId: string, formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) return ADMIN_ONLY;
+
+  const id = userIdSchema.safeParse(userId);
+  if (!id.success) return { ok: false, message: INVALID_INPUT };
+
+  const result = await writeProfile(admin.supabase, id.data, formData);
+  if (result.ok) revalidatePath('/', 'layout'); // 닉네임과 사진은 피드·블로그에도 나온다
+  return result;
 }

@@ -6,11 +6,11 @@ import { ProfileBanner } from './ProfileBanner';
 import { UploadCard } from './UploadCard';
 
 import type { BannerIconId } from './schemas';
-import type { Profile } from './types';
+import type { ProfileInfo } from './types';
 import type { ProfileImageField } from './useProfileImage';
 
 type DecoratePanelProps = {
-  profile: Profile;
+  profile: ProfileInfo;
   avatar: ProfileImageField;
   banner: ProfileImageField;
   bannerIcon: BannerIconId;

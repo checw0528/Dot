@@ -10,12 +10,12 @@ import { GRADE_OPTIONS } from './schemas';
 import { TextField } from './TextField';
 
 import type { ChangeEvent, SubmitEvent } from 'react';
-import type { Profile, ProfileFieldErrors } from './types';
+import type { ProfileFieldErrors, ProfileInfo } from './types';
 import type { ProfileImageField } from './useProfileImage';
 
 type BasicInfoPanelProps = {
   formId: string; // 저장 버튼이 폼 밖에 있어서 id로 연결한다
-  profile: Profile;
+  profile: ProfileInfo;
   avatar: ProfileImageField;
   fieldErrors: ProfileFieldErrors;
   onFieldErrorChange: (name: string, messages: string[] | undefined) => void;
@@ -76,6 +76,7 @@ export function BasicInfoPanel({
       </div>
 
       <ProfileNicknameField
+        userId={profile.id}
         defaultValue={profile.nickname}
         errorMessage={fieldErrors.nickname?.[0]}
         onErrorChange={(messages) => onFieldErrorChange('nickname', messages)}
