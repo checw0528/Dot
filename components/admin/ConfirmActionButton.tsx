@@ -40,12 +40,17 @@ export function ConfirmActionButton({
   const handleConfirm = () => {
     setErrorMessage('');
     startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        setIsOpen(false);
-        showToast(doneMessage);
-      } else {
-        setErrorMessage(result.message);
+      try {
+        const result = await action();
+        if (result.ok) {
+          setIsOpen(false);
+          showToast(doneMessage);
+        } else {
+          setErrorMessage(result.message);
+        }
+      } catch (error) {
+        console.error('[ConfirmActionButton]', error);
+        setErrorMessage('처리하지 못했어요. 인터넷 연결을 확인해 주세요.');
       }
     });
   };

@@ -18,6 +18,9 @@ import type { ChangeEvent, SubmitEvent } from 'react';
 import type { ActionResult } from '@/components/auth/types';
 import type { DeleteSchedule, SaveSchedule, Schedule, ScheduleFieldErrors } from './types';
 
+const OFFLINE_ERROR = '저장하지 못했어요. 인터넷 연결을 확인해 주세요.';
+const OFFLINE_DELETE_ERROR = '삭제하지 못했어요. 인터넷 연결을 확인해 주세요.';
+
 type ScheduleModalProps = {
   schedule: Schedule | null; // null이면 새 일정 등록
   today: string;
@@ -45,8 +48,18 @@ export function ScheduleModal({
   const isPending = isSaving || isDeleting;
   const saveError = result?.ok === false && !result.fieldErrors ? result.message : '';
 
-  async function submitSchedule(_prev: ActionResult | null, formData: FormData) {
-    const nextResult = await saveAction(formData);
+  async function submitSchedule(
+    _prev: ActionResult | null,
+    formData: FormData,
+  ): Promise<ActionResult> {
+    let nextResult: ActionResult;
+    try {
+      nextResult = await saveAction(formData);
+    } catch (error) {
+      // 인터넷이 끊겨도 오류 화면으로 넘어가 입력한 내용을 잃지 않게 한다
+      console.error('[ScheduleModal]', error);
+      return { ok: false, message: OFFLINE_ERROR };
+    }
     if (nextResult.ok) {
       onClose();
       onDone?.(schedule ? '일정을 저장했어요.' : '일정을 등록했어요.');
@@ -81,12 +94,17 @@ export function ScheduleModal({
       return;
     }
     startDeleting(async () => {
-      const deleteResult = await deleteAction(schedule.id);
-      if (deleteResult.ok) {
-        onClose();
-        onDone?.('일정을 삭제했어요.');
-      } else {
-        setDeleteError(deleteResult.message);
+      try {
+        const deleteResult = await deleteAction(schedule.id);
+        if (deleteResult.ok) {
+          onClose();
+          onDone?.('일정을 삭제했어요.');
+        } else {
+          setDeleteError(deleteResult.message);
+        }
+      } catch (error) {
+        console.error('[ScheduleModal]', error);
+        setDeleteError(OFFLINE_DELETE_ERROR);
       }
     });
   };
