@@ -63,6 +63,8 @@
 .type-caption { font: 500 var(--fs-caption)/1.4 var(--font-en); letter-spacing: 0.02em; }
 
 /* ========== 2. 헤더 ========== */
+/* 헤더가 위에 붙어 있어서, 화면 안 이동(#주소)이나 자동 스크롤 때 내용이 가려지지 않게 띄운다 */
+html { scroll-padding-top: 97px; }
 .header {
   box-sizing: border-box;
   display: grid;

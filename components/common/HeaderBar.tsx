@@ -19,6 +19,9 @@ const PATHS_WITHOUT_HEADER: string[] = [
   ROUTES.resetPassword,
 ];
 
+// 글쓰기·수정 화면에는 위에 붙는 저장 버튼 줄이 따로 있어서, 헤더까지 붙으면 버튼이 가려진다
+const WRITING_PATH_REGEX = /^\/posts\/(new|[^/]+\/edit)$/;
+
 type HeaderBarProps = {
   viewer: Viewer;
 };
@@ -28,11 +31,14 @@ export function HeaderBar({ viewer }: HeaderBarProps) {
 
   if (PATHS_WITHOUT_HEADER.includes(pathname)) return null;
 
+  const isSticky = !WRITING_PATH_REGEX.test(pathname);
+
   return (
     <header
       className={clsx(
         'header max-lg:flex! max-lg:h-auto! max-lg:flex-wrap max-lg:gap-x-(--space-sm) max-lg:gap-y-(--space-xs) max-lg:py-3!',
         viewer.role === 'admin' && 'header--admin',
+        isSticky && 'sticky top-0 z-40', // 스크롤해도 위에 붙어 있다. 토스트(z-50)보다는 아래에 둔다
       )}
     >
       <Link href={ROUTES.feed} className="header__logo max-lg:w-auto!">
