@@ -4,6 +4,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getAuthCookieOptions, SESSION_ONLY_COOKIE } from './session-only';
+import {
+  signOutSuspendedUser,
+  SUSPENSION_NOTICE_COOKIE,
+  SUSPENSION_NOTICE_OPTIONS,
+} from './suspension-notice';
 
 import type { Database } from '@/types/database.types';
 
@@ -135,21 +140,37 @@ function isSuspensionAllowedPath(pathname: string) {
   );
 }
 
-function createRedirectResponse(url: URL, sourceResponse: NextResponse) {
-  const redirectResponse = NextResponse.redirect(url);
+// 정지 안내를 아직 닫지 않았어도 다시 로그인하거나 비밀번호를 찾을 수 있게 둔다
+function isAccountPath(pathname: string) {
+  return (
+    isGuestOnlyPath(pathname) || pathname === '/forgot-password' || pathname === '/reset-password'
+  );
+}
 
+function createRedirectResponse(url: URL, sourceResponse: NextResponse) {
+  return copyCookiesAndCacheHeaders(sourceResponse, NextResponse.redirect(url));
+}
+
+function createSuspendedRedirect(request: NextRequest, sourceResponse: NextResponse) {
+  const suspendedUrl = request.nextUrl.clone();
+  suspendedUrl.pathname = '/account/suspended';
+  suspendedUrl.search = '';
+  return createRedirectResponse(suspendedUrl, sourceResponse);
+}
+
+function copyCookiesAndCacheHeaders(sourceResponse: NextResponse, targetResponse: NextResponse) {
   sourceResponse.cookies.getAll().forEach((cookie) => {
-    redirectResponse.cookies.set(cookie);
+    targetResponse.cookies.set(cookie);
   });
 
   CACHE_HEADERS.forEach((headerName) => {
     const headerValue = sourceResponse.headers.get(headerName);
     if (headerValue) {
-      redirectResponse.headers.set(headerName, headerValue);
+      targetResponse.headers.set(headerName, headerValue);
     }
   });
 
-  return redirectResponse;
+  return targetResponse;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -209,6 +230,13 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (!user) {
+    // 정지되어 방금 로그아웃된 사람은 안내 화면을 닫을 때까지 어디로 가든 안내 화면을 보여줍니다.
+    if (request.cookies.has(SUSPENSION_NOTICE_COOKIE)) {
+      if (isSuspensionAllowedPath(pathname) || isAccountPath(pathname)) return supabaseResponse;
+
+      return createSuspendedRedirect(request, supabaseResponse);
+    }
+
     if (isProtectedPath(pathname)) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
@@ -241,13 +269,23 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (isActive === false) {
-    if (!isSuspensionAllowedPath(pathname)) {
-      const suspendedUrl = request.nextUrl.clone();
-      suspendedUrl.pathname = '/account/suspended';
-      suspendedUrl.search = '';
-      return createRedirectResponse(suspendedUrl, supabaseResponse);
+    if (isSuspensionAllowedPath(pathname) && !isSuspendedPath(pathname)) return supabaseResponse;
+
+    // 정지 정보를 쿠키에 담고 바로 로그아웃합니다. (명세 52)
+    const notice = await signOutSuspendedUser(supabase);
+    if (notice) {
+      // 이미 안내 화면이면 다시 보내지 않고 이번 요청에서 바로 읽을 수 있게 요청 쿠키에도 담습니다.
+      request.cookies.set(SUSPENSION_NOTICE_COOKIE, notice);
+      supabaseResponse = copyCookiesAndCacheHeaders(
+        supabaseResponse,
+        NextResponse.next({ request }),
+      );
+      supabaseResponse.cookies.set(SUSPENSION_NOTICE_COOKIE, notice, SUSPENSION_NOTICE_OPTIONS);
+      supabaseResponse.cookies.delete(SESSION_ONLY_COOKIE);
     }
-    return supabaseResponse;
+    if (isSuspendedPath(pathname)) return supabaseResponse;
+
+    return createSuspendedRedirect(request, supabaseResponse);
   }
 
   if (isGuestOnlyPath(pathname) || isSuspendedPath(pathname)) {

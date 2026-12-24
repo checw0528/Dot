@@ -8,6 +8,11 @@ import { z } from 'zod';
 import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
 import { SESSION_ONLY_COOKIE } from '@/lib/supabase/session-only';
+import {
+  signOutSuspendedUser,
+  SUSPENSION_NOTICE_COOKIE,
+  SUSPENSION_NOTICE_OPTIONS,
+} from '@/lib/supabase/suspension-notice';
 
 import { getAuthErrorMessage } from './auth-errors';
 import { getResetSession } from './reset-session';
@@ -51,7 +56,21 @@ export async function login(_prev: ActionResult | null, formData: FormData): Pro
     return { ok: false, message: getAuthErrorMessage(error.code) };
   }
 
+  cookieStore.delete(SUSPENSION_NOTICE_COOKIE); // 다른 계정으로 로그인했을 때 앞 계정의 안내가 남지 않게 한다
   revalidatePath('/', 'layout');
+
+  // 정지된 회원은 로그인하지 않은 상태로 두고 안내 화면을 보여준다. 확인하지 못하면 proxy.ts가 다시 확인한다
+  const { data: isActive, error: activeError } = await supabase.rpc('is_active_user');
+  if (activeError) console.error('[login] 정지 여부 확인 실패', activeError);
+  if (isActive === false) {
+    const notice = await signOutSuspendedUser(supabase);
+    if (notice) {
+      cookieStore.set(SUSPENSION_NOTICE_COOKIE, notice, SUSPENSION_NOTICE_OPTIONS);
+      cookieStore.delete(SESSION_ONLY_COOKIE);
+    }
+    redirect(ROUTES.suspended);
+  }
+
   redirect(getSafeNextPath(formData.get('next')));
 }
 
@@ -194,6 +213,13 @@ export async function logout() {
 
   revalidatePath('/', 'layout');
   redirect(ROUTES.login);
+}
+
+// 정지 안내 화면을 닫고 비회원으로 메인 피드를 본다
+export async function closeSuspensionNotice() {
+  (await cookies()).delete(SUSPENSION_NOTICE_COOKIE);
+  revalidatePath('/', 'layout'); // 헤더도 비회원용으로 바꾼다
+  redirect(ROUTES.feed);
 }
 
 // 우리 사이트 안의 주소로만 보낸다 (//evil.com 같은 외부 주소를 막는다)

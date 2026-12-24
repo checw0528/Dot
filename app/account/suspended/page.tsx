@@ -1,14 +1,17 @@
 import { ShieldAlert } from 'lucide-react';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { Suspense } from 'react';
 
-import { logout } from '@/components/auth/actions';
+import { closeSuspensionNotice } from '@/components/auth/actions';
+import { RefreshOnMount } from '@/components/auth/RefreshOnMount';
+import { ReloadButton } from '@/components/auth/ReloadButton';
 import { formatDateTime } from '@/lib/date';
-import { createClient } from '@/lib/supabase/server';
+import { parseSuspensionNotice, SUSPENSION_NOTICE_COOKIE } from '@/lib/supabase/suspension-notice';
 
 export const metadata: Metadata = {
   title: '이용 정지 안내',
-  description: '계정 이용 정지 사유 및 해제 예정일을 안내합니다.',
+  description: '계정 이용 정지 사유 및 해제 예정일을 안내해요.',
 };
 
 const DURATION_LABELS: Record<string, string> = {
@@ -21,15 +24,23 @@ const DURATION_LABELS: Record<string, string> = {
 };
 
 async function SuspendedDetails() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc('get_my_suspension');
-
-  if (error) {
-    console.error('[SuspendedPage] get_my_suspension failed', error);
+  // 이미 로그아웃된 상태라 DB 대신 proxy.ts와 로그인이 쿠키에 담아 둔 정지 정보를 읽는다
+  const info = parseSuspensionNotice((await cookies()).get(SUSPENSION_NOTICE_COOKIE)?.value);
+  // 정지 정보를 조회하지 못하면 아직 로그아웃되지 않았다. 다시 불러오면 proxy.ts가 한 번 더 조회한다
+  if (!info) {
+    return (
+      <section className="flex w-full max-w-lg flex-col items-center gap-(--space-sm) rounded-(--radius-md) border border-(--border-default) bg-(--bg-default) p-(--space-md) text-center">
+        <ShieldAlert className="size-10 text-(--point-error)" />
+        <h1 className="type-heading">계정 이용이 정지되었어요</h1>
+        <p className="type-body text-(--text-sub)">
+          정지 사유와 기간을 불러오지 못했어요. 잠시 후 다시 불러와 주세요.
+        </p>
+        <ReloadButton />
+      </section>
+    );
   }
 
-  const info = data?.[0] ?? null;
-  const durationLabel = info?.suspended_duration
+  const durationLabel = info.suspended_duration
     ? (DURATION_LABELS[info.suspended_duration] ?? info.suspended_duration)
     : '이용 정지';
 
@@ -39,7 +50,7 @@ async function SuspendedDetails() {
         <ShieldAlert className="size-10 text-(--point-error)" />
         <h1 className="type-heading">계정 이용이 정지되었어요</h1>
         <p className="type-body text-(--text-sub)">
-          운영 정책 위반으로 서비스 이용이 제한된 계정입니다.
+          운영 정책 위반으로 서비스 이용이 제한된 계정이에요.
         </p>
       </div>
 
@@ -50,11 +61,11 @@ async function SuspendedDetails() {
         </div>
         <div className="flex justify-between gap-(--space-sm)">
           <dt className="shrink-0 font-medium text-(--text-sub)">정지 사유</dt>
-          <dd className="text-right text-(--text-default)">
-            {info?.suspended_reason ?? '관리자 조치로 이용이 제한되었습니다.'}
+          <dd className="min-w-0 wrap-anywhere whitespace-pre-line text-(--text-default)">
+            {info.suspended_reason ?? '관리자가 이용을 제한했어요.'}
           </dd>
         </div>
-        {info?.suspended_at && (
+        {info.suspended_at && (
           <div className="flex justify-between gap-(--space-sm)">
             <dt className="shrink-0 font-medium text-(--text-sub)">정지 시작일</dt>
             <dd className="text-right text-(--text-default)">
@@ -65,21 +76,21 @@ async function SuspendedDetails() {
         <div className="flex justify-between gap-(--space-sm)">
           <dt className="shrink-0 font-medium text-(--text-sub)">해제 예정일</dt>
           <dd className="text-right font-medium text-(--text-default)">
-            {info?.is_permanently_suspended
+            {info.is_permanently_suspended
               ? '영구 정지 (해제 예정일 없음)'
-              : info?.suspended_until
+              : info.suspended_until
                 ? formatDateTime(info.suspended_until)
                 : '확인 불가'}
           </dd>
         </div>
       </dl>
 
-      <form action={logout} className="mt-(--space-md) flex justify-center">
+      <form action={closeSuspensionNotice} className="mt-(--space-md) flex justify-center">
         <button
           type="submit"
           className="cursor-pointer rounded-(--radius-sm) bg-(--button-primary) px-(--space-md) py-(--space-xs) text-(length:--fs-body-sub) font-medium text-(--text-inverse)"
         >
-          로그아웃
+          메인 피드로 이동
         </button>
       </form>
     </section>
@@ -96,6 +107,7 @@ export default function SuspendedPage() {
       >
         <SuspendedDetails />
       </Suspense>
+      <RefreshOnMount />
     </main>
   );
 }
