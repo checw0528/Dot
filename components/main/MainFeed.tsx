@@ -4,6 +4,7 @@ import { ROUTES } from '@/lib/routes';
 
 import { CategoryShowcase } from './CategoryShowcase';
 import { DeadlineBanner } from './DeadlineBanner';
+import { Snowfall } from './Snowfall';
 
 import type { Category, Deadline } from './types';
 
@@ -15,7 +16,8 @@ type MainFeedProps = {
 
 export function MainFeed({ categories, deadline, isLoggedIn = false }: MainFeedProps) {
   return (
-    <main className="page flex w-full flex-1 flex-col overflow-x-clip">
+    <main className="page relative isolate flex w-full flex-1 flex-col overflow-x-clip">
+      <Snowfall />
       {/* 화면이 길면 남는 높이를 제목, 카드, 버튼 사이에 고르게 나눈다. */}
       <div className="flex flex-1 flex-col items-center justify-evenly pt-(--space-lg)">
         <div className="relative w-full pt-(--space-sm) pb-(--space-xs) text-center">
