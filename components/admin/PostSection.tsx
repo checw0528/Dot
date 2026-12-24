@@ -1,13 +1,16 @@
 import Link from 'next/link';
 import { clsx } from 'clsx';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
+
 import { AdminLoadError } from './AdminLoadError';
 import { AdminPagination } from './AdminPagination';
 import { AdminSection } from './AdminSection';
 import { AdminTable } from './AdminTable';
 import { DeletePostButton } from './DeletePostButton';
+import { PostVisibilityButton } from './PostVisibilityButton';
 import { ADMIN_PAGE_SIZE } from './queries';
+import { ResultLink } from './ResultLink';
 
 import type { AdminPost, PagedList } from './types';
 
@@ -40,7 +43,7 @@ export function PostSection({ posts, page, getHref }: PostSectionProps) {
             {posts.items.map((post) => (
               <tr key={post.id}>
                 <td className="text-(length:--fs-body-sub) leading-5.5 font-normal text-(--text-default)">
-                  {post.title}
+                  <ResultLink href={ROUTES.post(post.id)}>{post.title}</ResultLink>
                 </td>
                 <td className="text-(length:--fs-body-sub) leading-5.5 font-normal">
                   {post.authorName}
@@ -60,7 +63,8 @@ export function PostSection({ posts, page, getHref }: PostSectionProps) {
                 </td>
                 <td>{post.createdAt}</td>
                 <td>
-                  <div className="flex justify-end gap-3 whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                    <PostVisibilityButton post={post} />
                     <Link href={ROUTES.postEdit(post.id)} className="text-(--text-link)">
                       수정
                     </Link>

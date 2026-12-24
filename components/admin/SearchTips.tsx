@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
 
 const TIPS = [
   '단어의 철자나 띄어쓰기가 정확한지 확인해 주세요.',

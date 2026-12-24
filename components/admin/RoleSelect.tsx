@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 
 import { useAdminToast } from './AdminToastProvider';
 import { ConfirmModal } from './ConfirmModal';
+import { runAction } from './run-action';
 import { changeUserRole } from './user-actions';
 
 import type { ChangeEvent } from 'react';
@@ -32,7 +33,7 @@ export function RoleSelect({ user }: RoleSelectProps) {
     if (!nextRole) return;
     setErrorMessage('');
     startTransition(async () => {
-      const result = await changeUserRole(user.id, nextRole);
+      const result = await runAction(() => changeUserRole(user.id, nextRole));
       if (result.ok) {
         setNextRole(null);
         showToast(`${user.name} 님의 권한을 바꿨어요.`);

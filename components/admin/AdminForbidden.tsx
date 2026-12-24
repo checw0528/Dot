@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
 
 // TODO: components/common/Forbidden이 만들어지면 그걸로 바꾼다
 export function AdminForbidden() {

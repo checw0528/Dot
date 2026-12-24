@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { FieldError } from '@/components/auth/FieldError';
 import { Modal } from '@/components/mypage/Modal';
 
+import { runAction } from './run-action';
 import { MAX_REASON_LENGTH, suspensionSchema } from './schemas';
 import { getReleaseDate, SUSPENSION_DURATIONS, SUSPENSION_LABELS } from './suspension';
 import { suspendUser } from './user-actions';
@@ -30,7 +31,7 @@ export function SuspendModal({ user, today, onDone, onClose }: SuspendModalProps
   const [result, submitAction, isPending] = useActionState(submitSuspension, null);
 
   async function submitSuspension(prev: ActionResult | null, formData: FormData) {
-    const nextResult = await suspendUser(prev, formData);
+    const nextResult = await runAction(() => suspendUser(prev, formData));
     if (nextResult.ok) onDone();
     else setReasonError(nextResult.fieldErrors?.reason?.[0] ?? '');
     return nextResult;

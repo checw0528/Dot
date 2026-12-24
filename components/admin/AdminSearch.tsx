@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { clsx } from 'clsx';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
+
 import { AdminPagination } from './AdminPagination';
 import { CommentResults } from './CommentResults';
 import { PostResults } from './PostResults';

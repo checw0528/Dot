@@ -34,6 +34,7 @@ export type AdminComment = {
   kind: '댓글' | '답글';
   isEdited: boolean;
   authorName: string;
+  postId: number | null; // 검색 결과에는 글 번호가 없어서 null
   postTitle: string;
   createdAt: string;
 };

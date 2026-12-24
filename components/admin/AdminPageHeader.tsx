@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { clsx } from 'clsx';
 
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
 
 type AdminPageHeaderProps = {
   description?: string;

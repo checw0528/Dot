@@ -1,5 +1,8 @@
+import { ROUTES } from '@/lib/routes';
+
 import { AdminTable } from './AdminTable';
 import { ReleaseButton } from './ReleaseButton';
+import { ResultLink } from './ResultLink';
 import { ResultSection } from './ResultSection';
 import { SuspendButton } from './SuspendButton';
 import { UserStatusBadge } from './UserStatusBadge';
@@ -28,7 +31,12 @@ export function UserResults({ users, totalCount, today }: UserResultsProps) {
           <tr key={user.id}>
             <td>
               <p className="text-(length:--fs-body-sub) leading-4.5 font-bold text-(--text-default)">
-                {user.name}
+                {/* 탈퇴한 회원은 상세 화면이 없다 */}
+                {user.status === 'withdrawn' ? (
+                  user.name
+                ) : (
+                  <ResultLink href={ROUTES.adminUser(user.id)}>{user.name}</ResultLink>
+                )}
               </p>
               <p>{user.email}</p>
             </td>
