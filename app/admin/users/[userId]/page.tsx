@@ -5,6 +5,13 @@ import { getUserProfile } from '@/components/admin/queries';
 import { userIdSchema } from '@/components/admin/schemas';
 import { UserGrowth } from '@/components/admin/UserGrowth';
 
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '회원 상세',
+  description: '회원의 프로필, 성장 기록, 일정을 확인하고 수정해요.',
+};
+
 type AdminUserPageProps = {
   params: Promise<{ userId: string }>;
 };

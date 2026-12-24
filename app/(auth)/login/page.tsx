@@ -4,6 +4,13 @@ import { LoginForm } from '@/components/auth/LoginForm';
 import { LoginToast } from '@/components/auth/LoginToast';
 import { WithdrawnToast } from '@/components/auth/WithdrawnToast';
 
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '로그인',
+  description: '포트폴리오와 성장 기록을 이어서 관리해요.',
+};
+
 type LoginPageProps = {
   searchParams: Promise<{ withdrawn?: string; reset?: string; error?: string }>;
 };

@@ -4,6 +4,13 @@ import { toPage } from '@/components/admin/search-params';
 import { MyPage } from '@/components/mypage/MyPage';
 import { ProfileSavedToast } from '@/components/mypage/ProfileSavedToast';
 
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '마이페이지',
+  description: '내 프로필과 활동, 성장 기록, 일정을 한곳에서 관리해요.',
+};
+
 type MyPageRouteProps = {
   searchParams: Promise<{ likes?: string; comments?: string; saved?: string }>;
 };
