@@ -79,8 +79,10 @@ export async function signup(
   }
   if (!data.session) return { ok: true }; // 메일 인증이 필요한 경우
 
-  revalidatePath('/', 'layout');
-  redirect(ROUTES.afterLogin);
+  // 가입하면 바로 로그인되므로 로그아웃하고, 가입한 정보로 직접 로그인하게 한다
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+  if (signOutError) console.error('[signup] 로그아웃 실패', signOutError);
+  redirect(ROUTES.login);
 }
 
 export async function checkNickname(nickname: string, userId?: string): Promise<ActionResult> {
