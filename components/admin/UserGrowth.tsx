@@ -54,7 +54,7 @@ export async function UserGrowth({ profile }: UserGrowthProps) {
           </p>
         </div>
         <Link
-          href={ROUTES.admin}
+          href={ROUTES.adminUsers}
           className="flex h-9.5 items-center gap-1 rounded-(--radius-sm) border border-(--border-default) px-3.5 font-medium"
         >
           <ArrowLeft className="size-3.5" />
