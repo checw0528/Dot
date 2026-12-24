@@ -23,7 +23,6 @@ export function RoleSelect({ user }: RoleSelectProps) {
   const [errorMessage, setErrorMessage] = useState('');
   const [isPending, startTransition] = useTransition();
   const showToast = useAdminToast();
-  const isWithdrawn = user.status === 'withdrawn';
 
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setErrorMessage('');
@@ -44,19 +43,27 @@ export function RoleSelect({ user }: RoleSelectProps) {
     });
   };
 
+  // 본인과 탈퇴한 회원의 권한은 바꿀 수 없으므로 글자로만 보여준다
+  if (user.isMe || user.status === 'withdrawn') {
+    return (
+      <span
+        className={clsx(
+          'inline-flex h-7.5 items-center rounded-lg px-2.5',
+          user.isMe ? 'bg-(--bg-strong) text-(--text-inverse)' : 'text-(--text-muted)',
+        )}
+      >
+        {ROLE_LABELS[user.role]}
+      </span>
+    );
+  }
+
   return (
     <>
       <select
         aria-label={`${user.name} 권한`}
         value={user.role}
         onChange={handleChange}
-        disabled={user.isMe || isWithdrawn}
-        className={clsx(
-          'h-7.5 rounded-lg border border-(--border-default) px-2 disabled:appearance-none disabled:px-2.5 disabled:opacity-70',
-          user.isMe && 'bg-(--bg-strong) text-(--text-inverse)',
-          isWithdrawn && 'bg-(--bg-sub) text-(--text-muted)',
-          !user.isMe && !isWithdrawn && 'cursor-pointer text-(--text-default)',
-        )}
+        className="h-7.5 cursor-pointer rounded-lg border border-(--border-default) px-2 text-(--text-default)"
       >
         <option value="user">{ROLE_LABELS.user}</option>
         <option value="admin">{ROLE_LABELS.admin}</option>

@@ -13,17 +13,18 @@ import type { Schedule } from './types';
 type UpcomingSchedulesProps = {
   schedules: Schedule[];
   today: string;
+  isFull?: boolean; // 일정 화면에서는 접지 않고 모두 보여준다
 };
 
 const COLLAPSED_COUNT = 3;
 
-export function UpcomingSchedules({ schedules, today }: UpcomingSchedulesProps) {
+export function UpcomingSchedules({ schedules, today, isFull = false }: UpcomingSchedulesProps) {
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const { toast, showToast } = useToast();
   const upcomingSchedules = getUpcomingSchedules(schedules, today);
   const remainingCount = upcomingSchedules.filter(({ isCompleted }) => !isCompleted).length;
-  const hiddenCount = upcomingSchedules.length - COLLAPSED_COUNT;
+  const hiddenCount = isFull ? 0 : upcomingSchedules.length - COLLAPSED_COUNT;
 
   return (
     <section className="flex flex-col gap-(--space-sm)">
@@ -40,7 +41,9 @@ export function UpcomingSchedules({ schedules, today }: UpcomingSchedulesProps) 
         </p>
       ) : (
         <ScheduleList
-          schedules={isExpanded ? upcomingSchedules : upcomingSchedules.slice(0, COLLAPSED_COUNT)}
+          schedules={
+            isFull || isExpanded ? upcomingSchedules : upcomingSchedules.slice(0, COLLAPSED_COUNT)
+          }
           today={today}
           onSelect={setEditingSchedule}
         />

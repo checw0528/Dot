@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
-import { MyScheduleCalendar } from '@/components/schedule/MyScheduleCalendar';
-import { MyUpcomingSchedules } from '@/components/schedule/MyUpcomingSchedules';
+import { MySchedule } from '@/components/schedule/MySchedule';
 import { ROUTES } from '@/lib/routes';
 
 export const metadata: Metadata = {
@@ -13,30 +13,26 @@ export const metadata: Metadata = {
 
 export default function MySchedulePage() {
   return (
-    <main className="page flex flex-col gap-(--space-md) py-(--space-md)">
-      <header className="flex items-center justify-between gap-(--space-sm)">
+    <main className="page flex flex-col gap-(--space-md) pt-(--space-md)!">
+      <header className="flex flex-wrap items-center justify-between gap-(--space-sm)">
         <div>
           <h1 className="type-heading">취업 준비 일정</h1>
           <p className="type-body text-(--text-sub)">
-            공모전·자격증·면접·기타 일정을 캘린더에서 관리할 수 있어요.
+            날짜를 놓치지 않게 공모전·자격증·면접 일정을 한눈에 관리해 보세요.
           </p>
         </div>
         <Link
           href={ROUTES.mypage}
-          className="rounded-(--radius-sm) border border-(--border-default) px-(--space-sm) py-(--space-xs) text-(length:--fs-body-sub) text-(--text-default)"
+          className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-(--radius-sm) bg-(--bg-strong) px-(--space-md) text-(length:--fs-body-sub) leading-5 font-bold text-(--text-inverse) max-sm:w-full"
         >
+          <ArrowLeft className="size-4" />
           마이페이지로 돌아가기
         </Link>
       </header>
 
-      <div className="grid grid-cols-1 gap-(--space-md) xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Suspense fallback={<div className="min-h-124 rounded-(--radius-md) bg-(--bg-sub)" />}>
-          <MyScheduleCalendar />
-        </Suspense>
-        <Suspense fallback={<div className="min-h-60 rounded-(--radius-md) bg-(--bg-sub)" />}>
-          <MyUpcomingSchedules />
-        </Suspense>
-      </div>
+      <Suspense fallback={<div className="min-h-190 rounded-(--radius-md) bg-(--bg-sub)" />}>
+        <MySchedule />
+      </Suspense>
     </main>
   );
 }
