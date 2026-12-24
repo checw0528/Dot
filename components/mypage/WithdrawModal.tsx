@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
+import { serializeCookieHeader } from '@supabase/ssr';
 import { Check, TriangleAlert, X } from 'lucide-react';
 import { z } from 'zod';
 
 import { FieldError } from '@/components/auth/FieldError';
 import { ROUTES } from '@/lib/routes';
+import { SESSION_ONLY_COOKIE } from '@/lib/supabase/session-only';
 
 import { Modal } from './Modal';
 
@@ -36,9 +38,12 @@ export function WithdrawModal() {
     startWithdrawing(async () => {
       const nextError = await requestWithdraw(password);
       setError(nextError ?? {});
+      if (nextError) return;
+
+      document.cookie = serializeCookieHeader(SESSION_ONLY_COOKIE, '', { path: '/', maxAge: 0 });
       // 로그인 정보는 API가 이미 지웠다. 화면에 남은 내 정보까지 없애려고 페이지를 새로 연다
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 새로 연다
-      if (!nextError) window.location.assign(`${ROUTES.login}?withdrawn=true`);
+      window.location.assign(`${ROUTES.login}?withdrawn=true`);
     });
   };
 

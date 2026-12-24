@@ -3,6 +3,8 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { getAuthCookieOptions, SESSION_ONLY_COOKIE } from './session-only';
+
 import type { Database } from '@/types/database.types';
 
 const POST_EDIT_PATH_REGEX = /^\/posts\/[^/]+\/edit(\/|$)/;
@@ -180,8 +182,13 @@ export async function updateSession(request: NextRequest) {
         supabaseResponse = NextResponse.next({
           request,
         });
+        const isSessionOnly = request.cookies.get(SESSION_ONLY_COOKIE)?.value === '1';
         cookiesToSet.forEach(({ name, value, options }) => {
-          supabaseResponse.cookies.set(name, value, options);
+          supabaseResponse.cookies.set(
+            name,
+            value,
+            getAuthCookieOptions(value, options, isSessionOnly),
+          );
         });
         Object.entries(headers).forEach(([key, value]) => {
           supabaseResponse.headers.set(key, value);

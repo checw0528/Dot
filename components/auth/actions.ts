@@ -1,12 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { ROUTES } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
+import { SESSION_ONLY_COOKIE } from '@/lib/supabase/session-only';
 
 import { getAuthErrorMessage } from './auth-errors';
 import { getResetSession } from './reset-session';
@@ -33,9 +34,19 @@ export async function login(_prev: ActionResult | null, formData: FormData): Pro
     };
   }
 
+  // 로그인 쿠키를 저장할 때 이 표시를 보므로 로그인하기 전에 정해 둔다
+  const cookieStore = await cookies();
+  if (formData.get('keepLogin') === 'on') {
+    cookieStore.delete(SESSION_ONLY_COOKIE);
+  } else {
+    // 브라우저 클라이언트도 읽어야 해서 httpOnly를 쓰지 않는다
+    cookieStore.set(SESSION_ONLY_COOKIE, '1', { path: '/', sameSite: 'lax' });
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
+    cookieStore.delete(SESSION_ONLY_COOKIE);
     console.error('[login]', error);
     return { ok: false, message: getAuthErrorMessage(error.code) };
   }
@@ -169,6 +180,7 @@ export async function resetPassword(
   // 모든 기기에서 로그아웃하고 새 비밀번호로 다시 로그인하게 한다
   const { error: signOutError } = await supabase.auth.signOut({ scope: 'global' });
   if (signOutError) console.error('[resetPassword] 로그아웃 실패', signOutError);
+  else (await cookies()).delete(SESSION_ONLY_COOKIE);
 
   revalidatePath('/', 'layout');
   redirect(`${ROUTES.login}?reset=true`);
@@ -178,6 +190,7 @@ export async function logout() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) console.error('[logout]', error);
+  else (await cookies()).delete(SESSION_ONLY_COOKIE);
 
   revalidatePath('/', 'layout');
   redirect(ROUTES.login);
