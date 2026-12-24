@@ -31,3 +31,10 @@ export function getReleaseDate(today: string, duration: SuspensionDuration) {
   );
   return released.toISOString().slice(0, 10).replaceAll('-', '.');
 }
+
+type SuspensionPeriod = { suspended_until: string | null; is_permanently_suspended: boolean };
+
+// 기간이 지난 정지는 자동으로 풀린 것으로 본다
+export const isAccountSuspended = (account: SuspensionPeriod | null | undefined) =>
+  account?.is_permanently_suspended === true ||
+  (account?.suspended_until != null && Date.parse(account.suspended_until) > Date.now());

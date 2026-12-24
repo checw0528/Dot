@@ -1,6 +1,8 @@
 import { AdminTable } from './AdminTable';
 import { DeleteCommentButton } from './DeleteCommentButton';
+import { ResultLink } from './ResultLink';
 import { ResultSection } from './ResultSection';
+import { getCommentHref } from './search-params';
 
 import type { AdminComment } from './types';
 
@@ -23,7 +25,7 @@ export function CommentResults({ comments, totalCount }: CommentResultsProps) {
         {comments.map((comment) => (
           <tr key={comment.id} className="font-normal">
             <td className="text-(length:--fs-body-sub) leading-5.5 text-(--text-default)">
-              {comment.content}
+              <ResultLink href={getCommentHref(comment.id)}>{comment.content}</ResultLink>
             </td>
             <td className="text-(--text-default)">{comment.postTitle}</td>
             <td>

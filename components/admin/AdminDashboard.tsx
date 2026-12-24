@@ -1,19 +1,22 @@
-import { ROUTES } from './admin-routes';
+import { ROUTES } from '@/lib/routes';
+
 import { AdminPageHeader } from './AdminPageHeader';
 import { AdminSummary } from './AdminSummary';
 import { CommentSection } from './CommentSection';
 import { PostSection } from './PostSection';
 import { getAdminComments, getAdminPosts, getAdminStats, getAdminUsers } from './queries';
+import { ScrollToHash } from './ScrollToHash';
 import { UserSection } from './UserSection';
 
 export type DashboardPages = { users: number; posts: number; comments: number };
 
 type AdminDashboardProps = {
   pages: DashboardPages;
+  selectedCommentId: number | null;
   today: string;
 };
 
-export async function AdminDashboard({ pages, today }: AdminDashboardProps) {
+export async function AdminDashboard({ pages, selectedCommentId, today }: AdminDashboardProps) {
   const [stats, users, posts, comments] = await Promise.all([
     getAdminStats(),
     getAdminUsers(pages.users),
@@ -46,7 +49,13 @@ export async function AdminDashboard({ pages, today }: AdminDashboardProps) {
         getHref={getHref('users')}
       />
       <PostSection posts={posts} page={pages.posts} getHref={getHref('posts')} />
-      <CommentSection comments={comments} page={pages.comments} getHref={getHref('comments')} />
+      <CommentSection
+        comments={comments}
+        selectedId={selectedCommentId}
+        page={pages.comments}
+        getHref={getHref('comments')}
+      />
+      <ScrollToHash selectedId={selectedCommentId} />
     </main>
   );
 }
