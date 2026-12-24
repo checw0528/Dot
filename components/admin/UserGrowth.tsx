@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+import { ResetOnHide } from '@/components/mypage/ResetOnHide';
 import { getTodayInKorea } from '@/components/schedule/calendar';
 import { ScheduleCalendar } from '@/components/schedule/ScheduleCalendar';
 
@@ -65,7 +66,9 @@ export async function UserGrowth({ profile }: UserGrowthProps) {
 
       {growth ? (
         <>
-          <BeforeAfterSection comparisons={growth.comparisons} />
+          <ResetOnHide>
+            <BeforeAfterSection userId={userId} comparisons={growth.comparisons} today={today} />
+          </ResetOnHide>
           <TimelineSection posts={growth.posts} today={today} />
         </>
       ) : (

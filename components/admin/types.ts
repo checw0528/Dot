@@ -1,3 +1,4 @@
+import type { ComparisonInput, GrowthPost } from '@/components/growth/types';
 import type { SuspensionDuration } from './suspension';
 
 export type UserRole = 'user' | 'admin';
@@ -70,16 +71,6 @@ export type SettingTarget = 'category' | 'workType';
 
 export type DeleteTarget = SettingTarget | 'tool';
 
-// 회원의 발행된 게시글. date는 한국 날짜 (YYYY-MM-DD)
-export type GrowthPost = {
-  id: number;
-  title: string;
-  date: string;
-  workType: string;
-  category: string;
-  isPublic: boolean;
-};
-
 export type GrowthSnapshotData = {
   label: string;
   badge: string;
@@ -94,6 +85,7 @@ export type GrowthComparison = {
   before: GrowthSnapshotData;
   after: GrowthSnapshotData;
   summary: string;
+  input: ComparisonInput; // 수정할 때 채워 넣는 저장된 값
 };
 
 export type UserGrowthData = { posts: GrowthPost[]; comparisons: GrowthComparison[] };
