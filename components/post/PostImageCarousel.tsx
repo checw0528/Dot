@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ImageIcon, Star } from 'lucide-react';
 
@@ -37,16 +37,26 @@ export function PostImageCarousel({
     <div className="pd-image">
       {imageId ? (
         // 최적화 요청에는 로그인 정보가 실리지 않아, 비공개·임시저장 글은 원본 주소로 불러옵니다.
-        <Image
-          key={imageId}
-          src={ROUTES.image(imageId)}
-          alt={`${title} 이미지 ${index + 1}`}
-          fill
-          sizes="(max-width: 680px) 100vw, 680px"
-          loading="eager"
-          unoptimized={!isPublic}
-          className="object-contain"
-        />
+        <Fragment key={imageId}>
+          <Image
+            src={ROUTES.image(imageId)}
+            alt=""
+            fill
+            sizes="64px"
+            loading="eager"
+            unoptimized={!isPublic}
+            className="pd-blur"
+          />
+          <Image
+            src={ROUTES.image(imageId)}
+            alt={`${title} 이미지 ${index + 1}`}
+            fill
+            sizes="(max-width: 680px) 100vw, 680px"
+            loading="eager"
+            unoptimized={!isPublic}
+            className="object-contain"
+          />
+        </Fragment>
       ) : (
         <ImageIcon aria-label="이미지 없음" className="m-auto size-10 text-(--text-muted)" />
       )}

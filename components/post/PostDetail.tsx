@@ -18,11 +18,11 @@ import type { PostDetailData } from './queries';
 
 // 이 화면 전용 스타일 (별도 CSS 파일 필요 없음)
 const CSS = `
-.pd-wrap { display: flex; justify-content: center; padding-top: 20px; color: var(--text-default); }
+.pd-wrap { display: flex; justify-content: center; min-height: 100vh; padding-top: 20px; background: var(--bg-sub); color: var(--text-default); }
 .pd-column { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 680px; }
 .pd-back, .pd-arrow, .pd-star { display: grid; place-items: center; cursor: pointer; }
-.pd-back { width: 32px; height: 32px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
-.pd-card { overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-default); }
+.pd-back { width: 32px; height: 32px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-default); }
+.pd-card { overflow: hidden; border-radius: var(--radius-md); background: var(--bg-default); box-shadow: 0 1px 2px rgb(46 40 52 / .05), 0 10px 32px rgb(46 40 52 / .09); }
 
 .pd-header { display: flex; align-items: center; gap: 8px; height: 74px; padding: 0 16px; }
 .pd-name { font-size: 18px; font-weight: 500; line-height: 24px; }
@@ -35,11 +35,13 @@ const CSS = `
 
 .pd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-top: 1px solid var(--border-default); font-size: 12px; color: var(--text-sub); }
 .pd-label { margin-right: 4px; }
-.pd-chip, .pd-chipPurple { padding: 0 8px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); line-height: 20px; }
-.pd-chipPurple { border-color: var(--point-purple); line-height: 16px; color: var(--point-purple-dark); }
+.pd-chip, .pd-chipPurple { padding: 0 8px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); line-height: 20px; color: var(--point-purple-dark); }
+.pd-chipPurple { border-color: var(--point-purple); line-height: 16px; }
 .pd-divider { height: 16px; margin: 0 4px; border-left: 1px solid var(--border-default); }
 
-.pd-image { position: relative; display: flex; align-items: center; justify-content: space-between; aspect-ratio: 680 / 500; padding: 0 14px; background: var(--bg-sub); border-block: 1px solid var(--border-default); }
+.pd-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; aspect-ratio: 680 / 500; padding: 0 14px; background: var(--bg-sub); border-top: 1px solid var(--border-default); }
+/* 사진 양옆 빈 곳을 같은 사진으로 흐리게 채웁니다. 가장자리가 비치지 않도록 조금 크게 그립니다 */
+.pd-blur { object-fit: cover; opacity: 0.4; filter: blur(40px); transform: scale(1.3); }
 .pd-arrow { width: 36px; height: 36px; border: 1px solid var(--point-purple); border-radius: 50%; background: var(--bg-default); }
 .pd-star { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; background: var(--bg-default); }
 .pd-dots button { cursor: pointer; }
@@ -49,13 +51,18 @@ const CSS = `
 .pd-dots button { width: 8px; height: 8px; border-radius: 50%; background: var(--text-default); opacity: 0.35; }
 .pd-dots button[aria-current="true"] { opacity: 1; }
 
-.pd-body { display: flex; flex-direction: column; min-height: 256px; padding: 8px 12px 16px; }
-.pd-stats { display: flex; align-items: center; gap: 16px; padding-left: 6px; font-size: 12px; }
+.pd-body { display: flex; flex-direction: column; min-height: 256px; padding: 14px 24px 28px; }
+.pd-stats { display: flex; align-items: center; gap: 16px; font-size: 12px; }
 .pd-views { align-self: flex-start; margin-left: auto; font-size: 11px; color: var(--text-sub); }
-.pd-title { margin-top: 28px; font-size: 20px; font-weight: 700; line-height: 24px; }
-.pd-desc { margin-top: 12px; font-size: 14px; line-height: 22px; color: var(--text-sub); overflow-wrap: anywhere; }
+.pd-title { margin-top: 28px; font-size: 28px; font-weight: 700; line-height: 38px; overflow-wrap: anywhere; }
+.pd-desc { margin-top: 16px; font-size: 15px; line-height: 26px; color: var(--text-sub); overflow-wrap: anywhere; }
 .pd-author { color: var(--text-default); }
-.pd-tags { margin-top: auto; padding-top: 40px; font-size: 11px; line-height: 18px; color: var(--point-functional); }
+.pd-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 40px; }
+.pd-tags li { padding: 0 10px; border-radius: var(--radius-pill); background: var(--bg-sub); font-size: 12px; line-height: 24px; color: var(--point-purple-dark); }
+@media (max-width: 767px) {
+  .pd-body { padding-inline: 16px; }
+  .pd-title { font-size: 22px; line-height: 30px; }
+}
 `;
 
 type PostDetailProps = {
