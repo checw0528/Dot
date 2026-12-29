@@ -35,8 +35,8 @@ const CSS = `
 
 .pd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-top: 1px solid var(--border-default); font-size: 12px; color: var(--text-sub); }
 .pd-label { margin-right: 4px; }
-.pd-chip, .pd-chipPurple { padding: 0 8px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); line-height: 20px; color: var(--point-purple-dark); }
-.pd-chipPurple { border-color: var(--point-purple); line-height: 16px; }
+.pd-chip, .pd-chipPurple { padding: 0 8px; border: 1px solid var(--point-purple); border-radius: var(--radius-sm); line-height: 20px; color: var(--point-purple-dark); }
+.pd-chipPurple { line-height: 16px; }
 .pd-divider { height: 16px; margin: 0 4px; border-left: 1px solid var(--border-default); }
 
 .pd-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; aspect-ratio: 680 / 500; padding: 0 14px; background: var(--bg-sub); border-top: 1px solid var(--border-default); }
