@@ -4,6 +4,7 @@ import { Cloud, Heart, Sun } from 'lucide-react';
 import { ProfileImage } from '@/components/common/ProfileImage';
 
 import { BANNER_ICONS } from './banner-icons';
+import { BannerSticker } from './BannerSticker';
 
 import type { BannerIconId } from './schemas';
 
@@ -34,11 +35,7 @@ export function ProfileBanner({
         </>
       )}
       <ProfileImage src={imageUrl} sizes="(max-width: 1280px) 100vw, 400px" />
-      {icon && (
-        <span className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-(--radius-pill) bg-(--bg-default) text-(--text-default)">
-          <icon.Icon className="size-4.5" />
-        </span>
-      )}
+      {icon && <BannerSticker Icon={icon.Icon} />}
     </div>
   );
 }

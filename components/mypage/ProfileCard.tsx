@@ -28,7 +28,7 @@ export function ProfileCard({ profile }: ProfileCardProps) {
         imageUrl={profile.bannerUrl}
         iconId={profile.bannerIcon}
         hasPattern
-        className="h-28.5"
+        className="h-40"
       />
 
       <div className="px-(--space-md)">
