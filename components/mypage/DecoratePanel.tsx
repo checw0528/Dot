@@ -62,7 +62,7 @@ export function DecoratePanel({
       <div className="border-t border-(--border-default)">
         <p className="py-3 leading-4.5 font-bold">미리보기</p>
         <div className="overflow-hidden rounded-lg border border-(--border-default)">
-          <ProfileBanner imageUrl={banner.url} iconId={bannerIcon} className="h-28" />
+          <ProfileBanner imageUrl={banner.url} iconId={bannerIcon} className="h-40" />
           <div className="flex flex-col gap-1 px-(--space-md) pb-(--space-md)">
             <div className="relative -mt-10 size-16 overflow-hidden rounded-(--radius-pill) bg-(--point-purple)">
               <ProfileImage src={avatar.url} sizes="64px" />
