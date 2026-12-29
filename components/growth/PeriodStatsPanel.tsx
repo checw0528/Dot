@@ -25,7 +25,7 @@ export function PeriodStatsPanel({
   return (
     <div
       data-dimmed={isDimmed || undefined}
-      className="flex flex-col px-(--space-xs) lg:min-h-55 lg:first:pr-1 lg:last:pl-(--space-md) *:transition-opacity *:duration-300 data-dimmed:*:opacity-35"
+      className="flex flex-col px-(--space-xs) *:transition-opacity *:duration-300 data-dimmed:*:opacity-35 lg:min-h-55 lg:first:pr-1 lg:last:pl-(--space-md)"
     >
       <div className="flex items-center justify-between">
         <h3 className="type-caption">
