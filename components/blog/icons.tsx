@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   Bot,
   Box,
@@ -74,7 +75,28 @@ export function LinkIcon({ url }: { url: string }) {
   return <Icon />;
 }
 
+// 마이페이지 프로필 카드의 배경 아이콘과 같은 그라데이션으로 그립니다.
 export function BannerIcon({ name }: { name: string }) {
+  const gradientId = useId();
   const Icon = BANNER_ICONS[name];
-  return Icon ? <Icon /> : null;
+  if (!Icon) return null;
+  return (
+    <Icon strokeWidth={2.2} stroke={`url(#${gradientId})`}>
+      <defs>
+        <linearGradient
+          id={gradientId}
+          gradientUnits="userSpaceOnUse"
+          x1="2"
+          y1="2"
+          x2="22"
+          y2="22"
+        >
+          <stop offset="0" stopColor="#5b8cff" />
+          <stop offset="0.3" stopColor="#9b6bff" />
+          <stop offset="0.58" stopColor="#ff6fb5" />
+          <stop offset="0.88" stopColor="#ffc93c" />
+        </linearGradient>
+      </defs>
+    </Icon>
+  );
 }
