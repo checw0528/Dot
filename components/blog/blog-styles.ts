@@ -668,7 +668,8 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-profile .dtb-info { flex: 1; min-width: 0; }
 .dtb-dot .dtb-contact { width: auto; height: auto; min-height: 136px; margin: 120px 0 136px; padding: 24px 30px; }
 .dtb-dot .dtb-cover { position: relative; height: 200px; overflow: hidden; border-radius: 12px; margin-top: 20px; }
-.dtb-dot .dtb-cover svg { position: absolute; right: 24px; bottom: 24px; font-size: 32px; color: #fff; }
+/* 배경 아이콘: 마이페이지 프로필 카드와 같은 크기·위치·그림자입니다 */
+.dtb-dot .dtb-cover svg { position: absolute; right: 20px; bottom: 20px; width: 72px; height: 72px; overflow: visible; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .35)); }
 .dtb-dot .dtb-slide img, .dtb-dot .dtb-work > img { object-fit: cover; }
 .dtb-dot .dtb-slide { color: inherit; }
 .dtb-dot .dtb-slide b { position: absolute; inset: auto 0 0; padding: 10px; background: rgb(255 255 255 / .88); font-size: 14px; }
@@ -707,6 +708,7 @@ export const BLOG_CSS = `
   .dtb-dot h2.dtb-big { height: auto; margin-left: 0; font-size: 32px; line-height: 40px; }
   .dtb-dot .dtb-profile { height: auto; }
   .dtb-dot .dtb-cover { height: 120px; }
+  .dtb-dot .dtb-cover svg { right: 16px; bottom: 16px; width: 54px; height: 54px; }
   .dtb-dot .dtb-hero { height: auto; min-height: 0; padding: 48px 0 56px; }
   .dtb-dot .dtb-hero h1 { font-size: 28px; line-height: 40px; word-break: keep-all; overflow-wrap: anywhere; }
   .dtb-dot form .dtb-sub + .dtb-right { margin-right: 0; }
