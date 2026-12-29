@@ -37,7 +37,7 @@ export function TimelineEventItem({ item, axisTop }: TimelineEventItemProps) {
       />
       <div
         style={{ left, top: cardTop, width: CARD_WIDTH, height: CARD_HEIGHT }}
-        className="absolute z-1 hover:z-10 focus-within:z-10"
+        className="absolute z-1 focus-within:z-10 hover:z-10"
       >
         <Link
           href={ROUTES.post(id)}
