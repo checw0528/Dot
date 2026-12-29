@@ -10,7 +10,8 @@ export const BLOG_CSS = `
    JS로 재면 첫 화면이 크게 보였다가 줄어들어 CSS로 계산합니다. tan(atan2(a, b))는 a / b를 단위 없는 수로 만듭니다. */
 @media (min-width: 851px) {
   .dtb-dot {
-    zoom: min(1, tan(atan2(100vw, 1440px)));
+    --dtb-zoom: min(1, tan(atan2(100vw, 1440px)));
+    zoom: var(--dtb-zoom);
   }
 }
 
@@ -687,6 +688,17 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-pages a { color: var(--text-muted); }
 .dtb-dot .dtb-upload { position: relative; overflow: hidden; }
 .dtb-dot .dtb-upload img { object-fit: cover; }
+/* 스크롤해도 공통 헤더(z-index 40) 아래에 방문자 안내 줄과 메뉴 줄이 차례로 붙습니다.
+   화면 전체가 zoom으로 줄어들므로 헤더 높이는 zoom으로 나눠 맞춥니다. */
+.dtb-dot { --dtb-top: calc(var(--dtb-header-height, 81px) / var(--dtb-zoom, 1)); --dtb-banner: 0px; --dtb-nav-gap: 40px; }
+.dtb-dot:has(.dtb-banner) { --dtb-banner: 58px; }
+.dtb-dot .dtb-banner { position: sticky; top: var(--dtb-top); z-index: 30; }
+/* 메뉴 줄 위쪽 여백(--dtb-nav-gap)은 헤더 뒤로 숨깁니다 */
+.dtb-dot .dtb-wrap:has(.dtb-hero) .dtb-sub { position: sticky; top: calc(var(--dtb-top) + var(--dtb-banner) - var(--dtb-nav-gap)); z-index: 20; background: #fff; }
+/* 메뉴로 이동했을 때 제목이 고정된 줄에 가려지지 않게 합니다 (97px은 공통 scroll-padding-top) */
+.dtb-dot :is(#intro, #profile, #projects, #contact) { scroll-margin-top: calc(var(--dtb-top) - 97px / var(--dtb-zoom, 1) + var(--dtb-banner) + 72px); }
+/* 주인 화면은 버튼이 메뉴 줄 아래에 떠 있어서, 배경사진을 버튼 아래에서 시작합니다 */
+.dtb-dot .dtb-right + .dtb-cover { margin-top: 60px; }
 @media (max-width: 850px) {
   /* 피그마 프레임에 맞춘 고정 폭과 위치를 풉니다 */
   .dtb-dot .dtb-wrap:has(.dtb-hero) { width: auto; margin: 0; padding: 0 20px; }
@@ -701,7 +713,11 @@ export const BLOG_CSS = `
   .dtb-dot .dtb-hero p { margin-top: 24px; font-size: 16px; line-height: 28px; overflow-wrap: anywhere; }
   .dtb-dot .dtb-sub, .dtb-dot .dtb-title, .dtb-dot .dtb-ph, .dtb-dot .dtb-head, .dtb-dot .dtb-banner { flex-wrap: wrap; gap: 12px; }
   .dtb-dot .dtb-wrap:not(.dtb-wide) .dtb-sub { height: auto; padding: 20px 0 12px; }
-  .dtb-dot .dtb-banner { height: auto; padding: 12px; }
+  .dtb-dot { --dtb-nav-gap: 10px; }
+  .dtb-dot:has(.dtb-banner) { --dtb-banner: 48px; }
+  .dtb-dot .dtb-banner { flex-wrap: nowrap; height: 48px; padding: 0 12px; font-size: 13px; }
+  .dtb-dot .dtb-banner .dtb-purple { flex: none; padding: 6px 10px; font-size: 13px; }
+  .dtb-dot .dtb-right + .dtb-cover { margin-top: 16px; }
   .dtb-dot .dtb-sub nav { gap: 14px; }
   .dtb-dot .dtb-profile { padding: 20px; }
   .dtb-dot .dtb-profile > img { width: 100%; height: auto; }
