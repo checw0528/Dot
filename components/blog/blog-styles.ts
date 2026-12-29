@@ -668,7 +668,9 @@ export const BLOG_CSS = `
 .dtb-dot .dtb-profile .dtb-info { flex: 1; min-width: 0; }
 .dtb-dot .dtb-contact { width: auto; height: auto; min-height: 136px; margin: 120px 0 136px; padding: 24px 30px; }
 .dtb-dot .dtb-cover { position: relative; height: 200px; overflow: hidden; border-radius: 12px; margin-top: 20px; }
-.dtb-dot .dtb-cover svg { position: absolute; right: 24px; bottom: 24px; font-size: 32px; color: #fff; }
+/* 배경 아이콘: 밝은 사진에서도 보이도록 아이콘이 있을 때만 오른쪽 아래 모서리를 어둡게 합니다 */
+.dtb-dot .dtb-cover:has(svg)::after { content: ''; position: absolute; inset: 0; background: radial-gradient(210px 135px at 100% 100%, rgb(0 0 0 / .66), rgb(0 0 0 / .56) 30%, rgb(0 0 0 / .3) 58%, rgb(0 0 0 / .1) 80%, transparent); pointer-events: none; }
+.dtb-dot .dtb-cover svg { position: absolute; right: 24px; bottom: 24px; z-index: 1; width: 24px; height: 24px; color: #fff; }
 .dtb-dot .dtb-slide img, .dtb-dot .dtb-work > img { object-fit: cover; }
 .dtb-dot .dtb-slide { color: inherit; }
 .dtb-dot .dtb-slide b { position: absolute; inset: auto 0 0; padding: 10px; background: rgb(255 255 255 / .88); font-size: 14px; }
