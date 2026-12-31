@@ -6,10 +6,10 @@ import { ROUTES } from '@/lib/routes';
 
 import { createDraftForImages } from './actions';
 import { getImageIds } from './content';
-import { getImageError, MAX_POST_IMAGES } from './image-rules';
+import { detectImageType, getImageError, MAX_POST_IMAGES } from './image-rules';
 
 import type { ContentNode } from './content';
-import type { PostImage } from './types';
+import type { ActionResult, PostImage } from './types';
 
 export type ImageUpload = {
   key: string;
@@ -19,34 +19,81 @@ export type ImageUpload = {
   error: string | null;
 };
 
-type UploadResponse = { ok: true; image: PostImage } | { ok: false; message: string };
+type PrepareResponse = ActionResult<{ signedUrl: string; storagePath: string; mimeType: string }>;
+type UploadResponse = ActionResult<{ image: PostImage }>;
 
 const UPLOAD_ERROR = '이미지를 올리지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.';
 
 // fetch는 업로드 진행률을 알 수 없어 XMLHttpRequest를 씁니다.
-function uploadImage(
+function uploadToSignedUrl(
+  signedUrl: string,
+  file: File,
+  mimeType: string,
+  onProgress: (progress: number) => void,
+) {
+  return new Promise<ActionResult>((resolve) => {
+    const request = new XMLHttpRequest();
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 95));
+    };
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) {
+        resolve({ ok: true });
+      } else if (request.status === 413) {
+        resolve({ ok: false, message: '파일 용량이 허용 한도를 초과했어요.' });
+      } else {
+        resolve({ ok: false, message: UPLOAD_ERROR });
+      }
+    };
+    request.onerror = () => resolve({ ok: false, message: UPLOAD_ERROR });
+    request.onabort = request.onerror;
+    request.open('PUT', signedUrl);
+    request.setRequestHeader('Content-Type', mimeType);
+    request.setRequestHeader('x-upsert', 'false');
+    request.send(file);
+  });
+}
+
+async function uploadImage(
   postId: number,
   { file, replaceId }: ImageUpload,
   onProgress: (progress: number) => void,
-) {
-  return new Promise<UploadResponse>((resolve) => {
-    const request = new XMLHttpRequest();
-    const formData = new FormData();
-    formData.set('postId', String(postId));
-    formData.set('file', file);
-    if (replaceId) formData.set('isReplacing', 'true');
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
-    };
-    request.onload = () => {
-      const response = request.response as UploadResponse | null; // /api/post-images의 응답 형태
-      resolve(response ?? { ok: false, message: UPLOAD_ERROR });
-    };
-    request.onerror = () => resolve({ ok: false, message: UPLOAD_ERROR });
-    request.open('POST', ROUTES.postImages);
-    request.responseType = 'json';
-    request.send(formData);
-  });
+): Promise<UploadResponse> {
+  try {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const detected = detectImageType(head);
+    if (!detected) return { ok: false, message: 'jpg, png, webp, gif 형식만 올릴 수 있어요.' };
+    const fileError = getImageError({ type: detected.mime, size: file.size });
+    if (fileError) return { ok: false, message: fileError };
+
+    const metadata = { postId, fileName: file.name, isReplacing: Boolean(replaceId) };
+    const prepare = await fetch(ROUTES.postImages, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...metadata, fileSize: file.size, mimeType: detected.mime }),
+    });
+    const prepared: PrepareResponse | null = await prepare.json();
+    if (!prepared?.ok) return { ok: false, message: prepared?.message ?? UPLOAD_ERROR };
+    if (!prepare.ok) return { ok: false, message: UPLOAD_ERROR };
+
+    const { signedUrl, storagePath, mimeType } = prepared;
+    const uploaded = await uploadToSignedUrl(signedUrl, file, mimeType, onProgress);
+    if (!uploaded.ok) return uploaded;
+
+    const complete = await fetch(ROUTES.postImages, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...metadata, storagePath }),
+    });
+    const completed: UploadResponse | null = await complete.json();
+    if (!completed?.ok) return { ok: false, message: completed?.message ?? UPLOAD_ERROR };
+    if (!complete.ok) return { ok: false, message: UPLOAD_ERROR };
+
+    onProgress(100);
+    return { ok: true, image: completed.image };
+  } catch {
+    return { ok: false, message: UPLOAD_ERROR };
+  }
 }
 
 type UsePostImagesOptions = {
